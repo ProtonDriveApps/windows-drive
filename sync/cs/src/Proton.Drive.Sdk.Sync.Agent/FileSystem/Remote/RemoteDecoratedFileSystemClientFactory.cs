@@ -11,18 +11,15 @@ internal sealed class RemoteDecoratedFileSystemClientFactory
 {
     private readonly IRemoteFileSystemClientFactory _undecoratedClientFactory;
     private readonly IUserService _userService;
-    private readonly ISwitchingToVolumeEventsHandler _switchingToVolumeEventsHandler;
     private readonly ILoggerFactory _loggerFactory;
 
     public RemoteDecoratedFileSystemClientFactory(
         IRemoteFileSystemClientFactory undecoratedClientFactory,
         IUserService userService,
-        ISwitchingToVolumeEventsHandler switchingToVolumeEventsHandler,
         ILoggerFactory loggerFactory)
     {
         _undecoratedClientFactory = undecoratedClientFactory;
         _userService = userService;
-        _switchingToVolumeEventsHandler = switchingToVolumeEventsHandler;
         _loggerFactory = loggerFactory;
     }
 
@@ -83,10 +80,8 @@ internal sealed class RemoteDecoratedFileSystemClientFactory
                    Client: CreateClientForMapping(mapping, client));
     }
 
-    private RootInfo<string> CreateRoot(RemoteToLocalMapping mapping)
+    private static RootInfo<string> CreateRoot(RemoteToLocalMapping mapping)
     {
-        var isUsingOwnVolumeEvents = _switchingToVolumeEventsHandler.HasSwitched;
-        var isOwnVolume = mapping.Type is MappingType.CloudFiles or MappingType.HostDeviceFolder or MappingType.ForeignDevice;
         var nodeId = mapping.Remote.RootItemType is LinkType.Folder
             ? mapping.Remote.RootLinkId ?? throw new InvalidOperationException()
             : RootPropertyProvider.GetVirtualRootFolderId(mapping.Id);
@@ -97,12 +92,7 @@ internal sealed class RemoteDecoratedFileSystemClientFactory
             nodeId)
         {
             // Remote events are retrieved per volume, remote InternalVolumeId serves as an event scope.
-            // Except for own volume if switching to volume events has not succeeded,
-            // then remote ShareId serves as an event scope.
-            EventScope = (isOwnVolume && !isUsingOwnVolumeEvents
-                    ? mapping.Remote.ShareId
-                    : RootPropertyProvider.GetEventScope(mapping.Remote.InternalVolumeId))
-                ?? throw new InvalidOperationException(),
+            EventScope = RootPropertyProvider.GetEventScope(mapping.Remote.InternalVolumeId),
 
             // Moving between local sync folders is not currently supported
             MoveScope = mapping.Id,

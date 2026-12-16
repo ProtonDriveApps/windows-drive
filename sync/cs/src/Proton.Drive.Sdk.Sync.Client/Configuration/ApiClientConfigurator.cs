@@ -3,11 +3,13 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Proton.Cryptography.Pgp;
 using Proton.Drive.Sdk.Sync.Client.Albums;
 using Proton.Drive.Sdk.Sync.Client.Authentication;
 using Proton.Drive.Sdk.Sync.Client.Authentication.Sessions;
 using Proton.Drive.Sdk.Sync.Client.Authentication.Srp;
+using Proton.Drive.Sdk.Sync.Client.Authentication.WebSignIn;
 using Proton.Drive.Sdk.Sync.Client.BugReport;
 using Proton.Drive.Sdk.Sync.Client.Contacts;
 using Proton.Drive.Sdk.Sync.Client.Core.Events;
@@ -16,7 +18,6 @@ using Proton.Drive.Sdk.Sync.Client.Cryptography.TimeProvision;
 using Proton.Drive.Sdk.Sync.Client.Devices;
 using Proton.Drive.Sdk.Sync.Client.Features;
 using Proton.Drive.Sdk.Sync.Client.FileUploading;
-using Proton.Drive.Sdk.Sync.Client.Health;
 using Proton.Drive.Sdk.Sync.Client.Instrumentation.Observability;
 using Proton.Drive.Sdk.Sync.Client.Instrumentation.Observability.Download;
 using Proton.Drive.Sdk.Sync.Client.Instrumentation.Observability.Integrity;
@@ -31,11 +32,12 @@ using Proton.Drive.Sdk.Sync.Client.Sdk;
 using Proton.Drive.Sdk.Sync.Client.Sdk.Metrics;
 using Proton.Drive.Sdk.Sync.Client.Settings;
 using Proton.Drive.Sdk.Sync.Client.Shares;
-using Proton.Drive.Sdk.Sync.Client.Shares.Events;
 using Proton.Drive.Sdk.Sync.Client.Shares.SharedWithMe;
+using Proton.Drive.Sdk.Sync.Client.Thumbnails;
 using Proton.Drive.Sdk.Sync.Client.TlsPinning.Reporting;
 using Proton.Drive.Sdk.Sync.Client.Volumes;
 using Proton.Drive.Sdk.Sync.Client.Volumes.Events;
+using Proton.Drive.Sdk.Sync.Shared;
 using Proton.Drive.Sdk.Sync.Shared.FileSystem;
 using Proton.Drive.Shared.Localization;
 using Proton.Drive.Shared.Metrics;
@@ -52,6 +54,7 @@ public static class ApiClientConfigurator
 {
     public static readonly string SdkHttpClientName = "Sdk";
     public static readonly string AuthHttpClientName = "Auth";
+    public static readonly string WebSignInHttpClientName = "WebSignIn";
     public static readonly string CoreHttpClientName = "Core";
     public static readonly string DataHttpClientName = "Data";
     public static readonly string DriveHttpClientName = "Drive";
@@ -81,6 +84,7 @@ public static class ApiClientConfigurator
         services.AddSingleton<ISdkPhotosClientFactory>(sp => sp.GetRequiredService<SdkClientFactory>());
         services.AddSingleton<ISdkPhotosTransferClient, SdkPhotosTransferClient>();
         services.AddSingleton<ISdkPhotosUploadClient, SdkPhotosUploadClient>();
+        services.AddSingleton<IRemoteThumbnailProvider, SdkRemoteThumbnailProvider>();
 
         services.AddSingleton<SdkMetrics>();
         services.AddSingleton<IMetricsRecorder>(provider => provider.GetRequiredService<SdkMetrics>());
@@ -112,15 +116,26 @@ public static class ApiClientConfigurator
         services.AddSingleton<CookieContainer>();
 
         services.AddSingleton<IErrorReportingHttpClientConfigurator>(provider => new ErrorReportingHttpClientConfigurator(provider));
-        services.AddSingleton<AuthenticationService>();
+        services.AddSingleton<SessionService>();
         services.AddSingleton<ISrpClientFactory, SrpClientFactory>();
-        services.AddSingleton<IAuthenticationService>(sp => sp.GetRequiredService<AuthenticationService>());
-        services.AddSingleton<ISessionProvider>(sp => sp.GetRequiredService<AuthenticationService>());
-        services.AddSingleton(sp => new Lazy<IAuthenticationService>(sp.GetRequiredService<IAuthenticationService>));
+        services.AddSingleton<ISessionService>(sp => sp.GetRequiredService<SessionService>());
+        services.AddSingleton<ISessionProvider>(sp => sp.GetRequiredService<SessionService>());
+        services.AddSingleton<ISessionStore>(sp => sp.GetRequiredService<SessionService>());
+        services.AddSingleton<IUnauthenticatedSessionCreator, UnauthenticatedSessionCreator>();
+        services.AddSingleton<IKeyUnlockingCompletion, KeyUnlockingCompletion>();
+        services.AddSingleton<IClientAuthenticationService, ClientAuthenticationService>();
+
+        // WebSignInConfig is registered by the agent, bound from the configuration, as DriveApiConfig is
+        services.AddSingleton(sp => new WebSignInUrlBuilder(
+            sp.GetRequiredService<WebSignInConfig>(),
+            sp.GetRequiredService<DriveApiConfig>()));
+        services.AddSingleton<IWebSignInService, WebSignInService>();
+
         services.AddSingleton(sp => new Lazy<ISessionProvider>(sp.GetRequiredService<ISessionProvider>));
 
         services.AddSingleton<ISessionClient, SessionClient>();
 
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<OfflineService>();
         services.AddSingleton<IOfflineService>(sp => sp.GetRequiredService<OfflineService>());
         services.AddSingleton<IOfflinePolicyProvider>(sp => sp.GetRequiredService<OfflineService>());
@@ -161,7 +176,6 @@ public static class ApiClientConfigurator
         services.AddSingleton<IDeviceClient, DeviceClient>();
         services.AddSingleton<IContactService, ContactService>();
         services.AddSingleton<ISharedWithMeClient, SharedWithMeClient>();
-        services.AddSingleton<IDriveHealthClient, DriveHealthClient>();
         services.AddSingleton<ICoreFeatureClient, CoreFeatureClient>();
 
         services.AddSingleton<IPhotoHashProvider, PhotoHashProvider>();
@@ -173,7 +187,12 @@ public static class ApiClientConfigurator
 
         services.AddApiHttpClients(AuthHttpClientName, GetAuthBaseAddress, GetDefaultNumberOfRetries, GetDefaultTimeout)
             .AddApiClient<IAuthenticationApiClient>()
-            .AddApiClient<IAuthenticationSessionApiClient>()
+            .AddApiClient<ISessionApiClient>()
+            ;
+
+        // Without retries, as the polling interval of web sign-in is the retry
+        services.AddApiHttpClients(WebSignInHttpClientName, GetAuthBaseAddress, numberOfRetriesSelector: _ => 0, GetDefaultTimeout)
+            .AddApiClient<IWebSignInApiClient>()
             ;
 
         services.AddApiHttpClients(PaymentsHttpClientName, GetPaymentsBaseAddress, GetDefaultNumberOfRetries, GetDefaultTimeout)
@@ -197,10 +216,8 @@ public static class ApiClientConfigurator
             .AddApiClient<IVolumeEventApiClient>()
             .AddApiClient<IDeviceApiClient>()
             .AddApiClient<IShareApiClient>()
-            .AddApiClient<IShareEventApiClient>()
             .AddApiClient<ILinkApiClient>()
             .AddApiClient<IFolderApiClient>()
-            .AddApiClient<IFileApiClient>()
             .AddApiClient<IPhotoApiClient>()
             ;
 
@@ -211,7 +228,6 @@ public static class ApiClientConfigurator
                 GetDefaultTimeout,
                 useOfflinePolicy: false)
             .AddApiClient<IDriveUserApiClient>()
-            .AddApiClient<IDriveHealthApiClient>()
             ;
 
         services.AddApiHttpClients(
@@ -248,7 +264,6 @@ public static class ApiClientConfigurator
         services.AddSingleton<ICryptographyService, CryptographyService>();
         services.AddSingleton<IRemoteNodeService, RemoteNodeService>();
         services.AddSingleton<IAlbumNodeService, AlbumNodeService>();
-        services.AddSingleton<IRemoteFileMetadataProvider, RemoteFileMetadataProvider>();
 
         services.AddSingleton<IBugReportClient, BugReportClient>();
 
@@ -260,8 +275,6 @@ public static class ApiClientConfigurator
 
         services.AddSingleton<VolumeEventClient>();
         services.AddSingleton<IVolumeEventClient>(provider => provider.GetRequiredService<VolumeEventClient>());
-        services.AddSingleton<ShareEventClient>();
-        services.AddSingleton<IShareEventClient>(provider => provider.GetRequiredService<ShareEventClient>());
 
         return services;
 

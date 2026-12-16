@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Datei oder Ordner hat sich verlagert</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Die Datei verfügt über mehr als einen Hardlink und kann daher nicht synchronisiert werden. Verschiebe sie aus dem Proton-Drive-Ordner oder entferne die zusätzlichen Hardlinks.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Überprüfung der Daten fehlgeschlagen</value>
   </data>
@@ -1517,7 +1520,10 @@ Der Inhalt der Dateien wird nur bei Bedarf heruntergeladen.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Anmeldung fehlgeschlagen. Versuche deine Internetverbindung zu überprüfen.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Abgemeldet</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Abgemeldet</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

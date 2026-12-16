@@ -63,6 +63,8 @@ internal static class ExceptionMapping
                     => CreateFileSystemClientException(FileSystemErrorCode.CyclicRedundancyCheck, innerException: default),
                 Errors.ERROR_IO_DEVICE
                     => CreateFileSystemClientException(FileSystemErrorCode.LocalStorageError, innerException: default),
+                Errors.ERROR_CLOUD_FILE_INCOMPATIBLE_HARDLINKS
+                    => CreateFileSystemClientException(FileSystemErrorCode.IncompatibleHardLinks, innerException: default),
                 Errors.ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING
                     or Errors.ERROR_CLOUD_FILE_ACCESS_DENIED
                     or Errors.ERROR_NOT_COMPLETED_CLOUD_OPERATION

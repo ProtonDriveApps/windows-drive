@@ -309,29 +309,6 @@ public interface IFileSystemClient<TId>
     Task DeletePermanentlyAsync(NodeInfo<TId> info, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the specified file revision. Not supported on local file systems.
-    /// </summary>
-    /// <param name="info">The file revision information.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <remarks>
-    /// The expected content of the <paramref name="info"/> argument:
-    /// <list type="bullet">
-    /// <item><term>Id</term><description>The file identity. Required.</description></item>
-    /// <item><term>ParentId</term><description>The parent directory identity. Optional.</description></item>
-    /// <item><term>RevisionId</term><description>The file revision identity. Required.</description></item>
-    /// <item><term>Name</term><description>The expected file name. Optional.</description></item>
-    /// <item><term>Attributes</term><description>The expected file system object type, that must be file. Required.</description></item>
-    /// </list>
-    /// </remarks>
-    /// <exception cref="FileSystemClientException{TId}">File system client specific exception has occurred.
-    /// Expected specific <see cref="FileSystemClientException.ErrorCode"/> values:
-    /// <see cref="FileSystemErrorCode.ObjectNotFound">The file does not exist.</see>
-    /// <see cref="FileSystemErrorCode.MetadataMismatch">The file system object metadata (type, name) differs from the expected.</see>
-    /// <see cref="FileSystemErrorCode.UnauthorizedAccess">Access has been denied.</see>
-    /// </exception>
-    Task DeleteRevisionAsync(NodeInfo<TId> info, CancellationToken cancellationToken);
-
-    /// <summary>
     /// Sets the specified file to be in sync under its root on-demand sync folder.
     /// </summary>
     /// <param name="info">The node information to update to the in-sync state.</param>

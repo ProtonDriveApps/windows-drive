@@ -112,4 +112,14 @@ public enum ResponseCode
 
     SessionRefreshFailed = CustomCode + 3,
     SrpError = CustomCode + 4,
+
+    /// <summary>
+    /// The user did not sign in on the Proton account web page within the time limit of web sign-in.
+    /// </summary>
+    WebSignInTimedOut = CustomCode + 5,
+
+    /// <summary>
+    /// Web sign-in failed in a way the API did not report, for example the payload of the forked session did not decrypt.
+    /// </summary>
+    WebSignInFailed = CustomCode + 6,
 }

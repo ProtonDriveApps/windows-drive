@@ -1,3 +1,5 @@
+using Proton.Drive.Sdk.Sync.Client.Authentication.Contracts;
+
 namespace Proton.Drive.Sdk.Sync.Client.Authentication.Sessions;
 
 public interface ISessionClient

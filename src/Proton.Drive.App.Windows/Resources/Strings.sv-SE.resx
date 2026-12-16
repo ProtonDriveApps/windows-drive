@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Fil eller mapp har avvikit</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Filen har mer än en hård länk och kan inte synkroniseras. Flytta ut den från Proton Drive-mappen eller ta bort de extra länkarna.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Verifiering av data misslyckades</value>
   </data>
@@ -885,7 +888,7 @@ inaktivera lagringsoptimering när som helst.</value>
     <value>Ta bort mapp?</value>
   </data>
   <data name="Main_MyComputer_Folders_StorageOptimizationTurnedOffNotification_Message_1">
-    <value>Filer i mappen "{0}" kommer nu alltid att vara tillgängliga på din enhet. Det kan ta några minuter innan alla filer har laddats ner (du kan kontrollera statusen i Utforskaren).</value>
+    <value>Filer i mappen "{0}" kommer nu alltid att vara tillgängliga på din enhet. Det kan ta några minuter innan alla filer har laddats ned (du kan kontrollera statusen i Utforskaren).</value>
     <comment>Placeholder {0}: folder name</comment>
   </data>
   <data name="Main_MyComputer_Folders_StorageOptimizationTurnedOffNotification_Message_2">
@@ -979,13 +982,13 @@ inaktivera lagringsoptimering när som helst.</value>
     <value>Väntar på att importera …</value>
   </data>
   <data name="Main_Photos_ImportFromGoogle_Export_Description">
-    <value>Steg-för-steg-guide på hur man exporterar dina Google Foton</value>
+    <value>Steg-för-steg-guide för hur man exporterar dina Google Foton</value>
   </data>
   <data name="Main_Photos_ImportFromGoogle_Export_Title">
     <value>1. Exportera dina Google Foton</value>
   </data>
   <data name="Main_Photos_ImportFromGoogle_Import_Description">
-    <value>Det måste vara den uppackade mappen som innehåller dina exporterade foton och videoklipp.</value>
+    <value>Det måste vara den uppackade mappen som innehåller dina exporterade foton och videor.</value>
   </data>
   <data name="Main_Photos_ImportFromGoogle_Import_Title">
     <value>2. Importera Google Foto-mapp</value>
@@ -1115,7 +1118,7 @@ Innehållet i filer kommer endast att laddas ner på begäran.</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_SharedWithMe_Onboarding_Button_Close_HelpText">
-    <value>Avfärda introduktionen för delade med mig</value>
+    <value>Avfärda introduktion för innehåll som delats med mig</value>
   </data>
   <data name="Main_SharedWithMe_Onboarding_Button_GetStarted">
     <value>Kom _igång</value>
@@ -1297,7 +1300,7 @@ Innehållet i filer kommer endast att laddas ner på begäran.</value>
     <value>Synkroniseringsmapp hittades inte. Den kan ha tagits bort, bytt namn eller flyttats. Återställ den eller ställ in en ny synkroniseringsmapp.</value>
   </data>
   <data name="MappingErrorCode_Value_LocalFolderIncludedByAnAlreadySyncedFolder">
-    <value>Den valda mappen finns redan i en annan synkroniserad mapp</value>
+    <value>Den valda mappen är redan inkluderad i en annan synkroniserad mapp.</value>
   </data>
   <data name="MappingErrorCode_Value_LocalFolderIncludesAnAlreadySyncedFolder">
     <value>Den valda mappen innehåller en redan synkroniserad mapp</value>
@@ -1520,7 +1523,10 @@ Innehållet i filer kommer endast att laddas ner på begäran.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Inloggning misslyckades. Försök kontrollera din internetanslutning.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Utloggad</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Utloggad</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

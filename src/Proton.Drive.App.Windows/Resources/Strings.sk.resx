@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Súbor alebo priečinok sa rozdelil</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Súbor má viac ako jeden pevný odkaz a nie je možné ho synchronizovať. Presuňte ho mimo priečinka Proton Drive alebo odstráňte nadbytočné odkazy.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Overenie údajov zlyhalo</value>
   </data>
@@ -1520,7 +1523,10 @@ Obsah súborov sa bude sťahovať len na požiadanie.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Prihlásenie sa nepodarilo. Skúste skontrolovať internetové pripojenie.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Odhlásené</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Odhlásené</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

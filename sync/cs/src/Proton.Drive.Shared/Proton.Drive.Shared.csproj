@@ -16,9 +16,12 @@
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <InternalsVisibleTo Include="Proton.Drive.App.Tests" />
     <InternalsVisibleTo Include="Proton.Drive.App.Windows.Tests" />
+    <InternalsVisibleTo Include="Proton.Drive.Sdk.Daemon.Tests" />
     <InternalsVisibleTo Include="Proton.Drive.Sdk.Sync.Adapter.Tests" />
     <InternalsVisibleTo Include="Proton.Drive.Sdk.Sync.Agent.Tests" />
+    <InternalsVisibleTo Include="Proton.Drive.Sdk.Sync.Windows.Tests" />
     <InternalsVisibleTo Include="Proton.Drive.Shared.Tests" />
+    <InternalsVisibleTo Include="protondrived" />
   </ItemGroup>
 
 </Project>

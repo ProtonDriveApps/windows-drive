@@ -294,7 +294,7 @@
     <value>Quick guides for setup, app use, and file sync.</value>
   </data>
   <data name="BugReport_NeedHelp_Link_FAQ">
-    <value>Frequently asked questions (FAQ)</value>
+    <value>よくある質問(FAQ)</value>
   </data>
   <data name="BugReport_NeedHelp_Link_HowProtonDriveWorks">
     <value>Learn how the Proton Drive app works</value>
@@ -303,13 +303,13 @@
     <value>Access shared files</value>
   </data>
   <data name="BugReport_NeedHelp_Link_SyncFolders">
-    <value>Sync folders to Proton Drive</value>
+    <value>フォルダーをProton Driveに同期する</value>
   </data>
   <data name="BugReport_NeedHelp_Link_UseOnDemandSync">
-    <value>Use on-demand sync</value>
+    <value>オンデマンド同期を使う</value>
   </data>
   <data name="BugReport_NeedHelp_Title">
-    <value>Need help getting started with Proton Drive?</value>
+    <value>Proton Driveを使い始めるのに助けがいりますか？</value>
   </data>
   <data name="BugReport_Text_Description_HelpText">
     <value>説明。どのような問題が発生しましたか？どのような具体的な手順を実行しましたか？(最低 10 文字)</value>
@@ -345,10 +345,10 @@
     <value>問題のタイトル</value>
   </data>
   <data name="BugReport_Text_ReportSuccessfullySent">
-    <value>Report successfully sent. Thank you.</value>
+    <value>レポートの送信に成功しました。ありがとうございます。</value>
   </data>
   <data name="BugReport_Title">
-    <value>Proton Drive Feedback</value>
+    <value>Proton Driveのフィードバック</value>
   </data>
   <data name="Dialog_Button_Cancel">
     <value>キャンセル</value>
@@ -361,10 +361,10 @@
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="FileSystemErrorCode_Local_Value_DirectoryNotFound">
-    <value>The folder where this item was going to be downloaded could not be found</value>
+    <value>このアイテムをダウンロードする先のフォルダーが見つかりませんでした</value>
   </data>
   <data name="FileSystemErrorCode_Remote_Value_DirectoryNotFound">
-    <value>The folder where this item was going to be uploaded could not be found</value>
+    <value>このアイテムをアップロードする先のフォルダーが見つかりませんでした</value>
   </data>
   <data name="FileSystemErrorCode_Value_Cancelled">
     <value>中断しました</value>
@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>ファイルまたはフォルダが分岐しました</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>このファイルには複数のハードリンクがあるため同期できません。Proton Driveフォルダーから移動するか、余分なリンクを削除してください。</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>データの検証に失敗しました</value>
   </data>
@@ -397,7 +400,7 @@
     <value>ファイルは最近変更されたためスキップされました。アプリは自動的に再試行されます</value>
   </data>
   <data name="FileSystemErrorCode_Value_LocalStorageError">
-    <value>The file could not be transferred because of a local storage error. Please check that your drive is working correctly.</value>
+    <value>ローカルのストレージエラーによって、ファイルが転送できませんでした。お使いのドライブが正しく動作しているか確認してください。</value>
   </data>
   <data name="FileSystemErrorCode_Value_MainPhotoAlreadyInAlbum">
     <value>ライブフォトをアップロードできません。</value>
@@ -1403,15 +1406,15 @@
     <value>フォルダをバックアップ</value>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_GetDrivePlus">
-    <value>Get Drive _Plus</value>
+    <value>Drive _Plusを入手する</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_GetDuo">
-    <value>Get _Duo</value>
+    <value>_Duoを入手する</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_GetUnlimited">
-    <value>Get _Unlimited</value>
+    <value>_Unlimitedを入手する</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_NotNow">
@@ -1461,7 +1464,7 @@
     <value>インポートに失敗しました。アルバムが存在しません。</value>
   </data>
   <data name="PhotoImportErrorCode_Value_FolderDoesNotExist">
-    <value>Import failed. The folder does not exist.</value>
+    <value>インポートに失敗しました。フォルダーが存在しません。</value>
   </data>
   <data name="PhotoImportErrorCode_Value_MaximumNumberOfAlbumsReached">
     <value>インポートに失敗しました。アルバムの最大数に達しました。</value>
@@ -1517,8 +1520,11 @@
   <data name="SessionStatus_Value_Failed">
     <value>サインインに失敗しました。インターネット接続を確認してください。</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>サインアウトされました</value>
+  <data name="SessionStatus_Value_None">
+    <value>Signed out</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Signed out</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>サインイン中...</value>
@@ -1747,19 +1753,19 @@
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="SystemTray_Menu_Item_PauseSyncFor1Hour">
-    <value>Pause for 1 hour</value>
+    <value>1時間の間一時停止</value>
   </data>
   <data name="SystemTray_Menu_Item_PauseSyncFor4Hours">
-    <value>Pause for 4 hours</value>
+    <value>4時間の間一時停止</value>
   </data>
   <data name="SystemTray_Menu_Item_PauseSyncFor8Hours">
-    <value>Pause for 8 hours</value>
+    <value>8時間の間一時停止</value>
   </data>
   <data name="SystemTray_Menu_Item_PauseSyncIndefinitely">
-    <value>Pause indefinitely</value>
+    <value>無期限に一時停止</value>
   </data>
   <data name="SystemTray_Menu_Item_PauseSyncUntilTomorrow">
-    <value>Pause until tomorrow (8AM)</value>
+    <value>明日(午前8時)まで一時停止</value>
   </data>
   <data name="SystemTray_Menu_Item_ResumeSync">
     <value>同期を再開</value>

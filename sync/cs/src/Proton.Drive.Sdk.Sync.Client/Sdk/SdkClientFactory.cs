@@ -12,12 +12,15 @@ internal sealed class SdkClientFactory : ISdkClientFactory, ISdkPhotosClientFact
     private readonly SdkFeatureFlagProvider _sdkFeatureFlagProvider;
     private readonly ITelemetry _sdkDiagnostics;
 
+    // Guards the clients and the session flag, so that concurrent callers after a session start all get the same new client, and none gets a client that a concurrent call immediately disposes.
+    private readonly Lock _lock = new();
+
     private DisposableSdkClient<ProtonDriveClient>? _sdkClient;
     private DisposableSdkClient<ProtonPhotosClient>? _sdkPhotosClient;
     private bool _sessionStarted;
 
     public SdkClientFactory(
-        IAuthenticationService authenticationService,
+        ISessionService sessionService,
         IHttpClientFactory httpClientFactory,
         IProtonAccountClient accountClient,
         IClientInstanceIdentityProvider clientInstanceIdentityProvider,
@@ -30,33 +33,50 @@ internal sealed class SdkClientFactory : ISdkClientFactory, ISdkPhotosClientFact
         _sdkFeatureFlagProvider = sdkSdkFeatureFlagProvider;
         _sdkDiagnostics = sdkDiagnostics;
 
-        authenticationService.SessionStarted += (_, _) => _sessionStarted = true;
+        sessionService.SessionStarted += OnSessionStarted;
     }
 
     public ProtonDriveClient GetOrCreateClient()
     {
-        if (_sessionStarted)
+        lock (_lock)
         {
-            InvalidateSessionClients();
-        }
+            if (_sessionStarted)
+            {
+                InvalidateSessionClients();
+            }
 
-        return (_sdkClient ??= CreateClient()).Instance;
+            return (_sdkClient ??= CreateClient()).Instance;
+        }
     }
 
     public ProtonPhotosClient GetOrCreatePhotosClient()
     {
-        if (_sessionStarted)
+        lock (_lock)
         {
-            InvalidateSessionClients();
-        }
+            if (_sessionStarted)
+            {
+                InvalidateSessionClients();
+            }
 
-        return (_sdkPhotosClient ??= CreatePhotosClient()).Instance;
+            return (_sdkPhotosClient ??= CreatePhotosClient()).Instance;
+        }
     }
 
     public void Dispose()
     {
-        _sdkClient?.Dispose();
-        _sdkPhotosClient?.Dispose();
+        lock (_lock)
+        {
+            _sdkClient?.Dispose();
+            _sdkPhotosClient?.Dispose();
+        }
+    }
+
+    private void OnSessionStarted(object? sender, StartSessionResult result)
+    {
+        lock (_lock)
+        {
+            _sessionStarted = true;
+        }
     }
 
     private DisposableSdkClient<ProtonDriveClient> CreateClient()

@@ -108,7 +108,7 @@ internal class AppCommands : ISessionStateAware, ISyncFoldersAware
 
     private bool IsUserSignedIn()
     {
-        return _sessionStatus is not SessionStatus.NotStarted and not SessionStatus.SigningIn and not SessionStatus.Ending;
+        return _sessionStatus is not SessionStatus.SignedOut and not SessionStatus.SigningIn and not SessionStatus.Ending;
     }
 
     private void Schedule(Action origin)

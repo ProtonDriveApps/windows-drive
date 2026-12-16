@@ -5,8 +5,11 @@ using Proton.Drive.Shared.Extensions;
 
 namespace Proton.Drive.Sdk.Sync.Agent.Configuration;
 
-public sealed class AppRuntimeConfigurationSource : IEnumerable<KeyValuePair<string, string?>>
+/// <param name="appDataPath">The folder for the app's data. When null, it is the Proton Drive folder in the user's local application data.</param>
+public sealed class AppRuntimeConfigurationSource(string? appDataPath = null) : IEnumerable<KeyValuePair<string, string?>>
 {
+    public const string AppUpdatesDownloadPathKey = $"Update:{nameof(UpdateConfig.DownloadFolderPath)}";
+
     public static readonly string ProtonFolderName = "Proton";
     public static readonly string ProtonDriveFolderName = "Proton Drive";
     public static readonly string AppUpdatesFolderName = "Updates";
@@ -22,7 +25,7 @@ public sealed class AppRuntimeConfigurationSource : IEnumerable<KeyValuePair<str
         yield return new KeyValuePair<string, string?>(nameof(AppConfig.UserDataPath), GetUserDataPath());
         yield return new KeyValuePair<string, string?>(nameof(AppConfig.WebView2DataPath), GetWebView2DataPath());
 
-        yield return new KeyValuePair<string, string?>($"Update:{nameof(UpdateConfig.DownloadFolderPath)}", GetAppUpdatesDownloadPath());
+        yield return new KeyValuePair<string, string?>(AppUpdatesDownloadPathKey, GetAppUpdatesDownloadPath());
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
@@ -45,30 +48,31 @@ public sealed class AppRuntimeConfigurationSource : IEnumerable<KeyValuePair<str
         return Environment.ProcessPath ?? throw new InvalidOperationException("Cannot determine app launch path");
     }
 
-    private static string GetAppDataPath()
+    private string GetAppDataPath()
     {
         // App specific data folder path
-        var appDataPath = Path.Combine(
+        var path = appDataPath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
             ProtonFolderName,
             ProtonDriveFolderName);
 
-        Directory.CreateDirectory(appDataPath);
+        Directory.CreateDirectory(path);
 
-        return appDataPath;
+        return path;
     }
 
     private static string GetUserDataPath()
     {
-        // Windows user specific data folder path
+        // Windows user specific data folder path.
+        // DoNotVerify, so that the Linux daemon doesn't create a missing home folder, or fail when it can't.
         var userDataPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.Create),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
             ProtonDriveFolderName);
 
         return userDataPath;
     }
 
-    private static string GetWebView2DataPath()
+    private string GetWebView2DataPath()
     {
         // WebView2 cache data folder path
         var webView2DataPath = Path.Combine(GetAppDataPath(), WebView2DataFolderName);
@@ -78,7 +82,7 @@ public sealed class AppRuntimeConfigurationSource : IEnumerable<KeyValuePair<str
         return webView2DataPath;
     }
 
-    private static string GetAppUpdatesDownloadPath()
+    private string GetAppUpdatesDownloadPath()
     {
         // App updates download folder path
         var updatesPath = Path.Combine(GetAppDataPath(), AppUpdatesFolderName);

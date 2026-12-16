@@ -25,7 +25,6 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
     private readonly bool _isPhotoClient;
     private readonly ILinkApiClient _linkApiClient;
     private readonly IFolderApiClient _folderApiClient;
-    private readonly IFileApiClient _fileApiClient;
     private readonly IPhotoApiClient _photoApiClient;
     private readonly ICryptographyService _cryptographyService;
     private readonly ILogger<RemoteFileSystemClient> _logger;
@@ -36,7 +35,6 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
         IRemoteNodeService remoteNodeService,
         ILinkApiClient linkApiClient,
         IFolderApiClient folderApiClient,
-        IFileApiClient fileApiClient,
         IPhotoApiClient photoApiClient,
         ICryptographyService cryptographyService,
         ILoggerFactory loggerFactory)
@@ -49,7 +47,6 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
         _isPhotoClient = fileSystemClientParameters.IsPhotoClient;
         _linkApiClient = linkApiClient;
         _folderApiClient = folderApiClient;
-        _fileApiClient = fileApiClient;
         _photoApiClient = photoApiClient;
         _cryptographyService = cryptographyService;
 
@@ -416,13 +413,7 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
 
     public async Task DeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
-        EnsureId(info.Id);
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var remoteNode = await GetRemoteNodeAsync(info.Id, draftAllowed: true, cancellationToken).ConfigureAwait(false);
-        CheckMetadata(remoteNode, info);
-        CheckLink(remoteNode, info);
+        var remoteNode = await GetRemoteNodeToDeleteAsync(info, cancellationToken).ConfigureAwait(false);
 
         await DeleteAsync(remoteNode, _folderApiClient.MoveChildrenToTrashAsync, cancellationToken).ConfigureAwait(false);
     }
@@ -430,19 +421,6 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
     public Task DeletePermanentlyAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
-    }
-
-    public async Task DeleteRevisionAsync(NodeInfo<string> info, CancellationToken cancellationToken)
-    {
-        EnsureId(info.Id);
-        Ensure.NotNullOrEmpty(info.RevisionId, nameof(info), nameof(info.RevisionId));
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var remoteNode = await GetRemoteNodeAsync(info.Id, draftAllowed: true, cancellationToken).ConfigureAwait(false);
-        CheckLink(remoteNode, info);
-
-        await DeleteRevisionAsync(remoteNode, info.RevisionId, cancellationToken).ConfigureAwait(false);
     }
 
     public void SetInSyncState(NodeInfo<string> info)
@@ -458,11 +436,7 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
 
     private async Task DeleteAsync(RemoteNode remoteNode, DeleteAsyncDelegate deleteFunction, CancellationToken cancellationToken)
     {
-        // A volume root folder has no parent folder
-        if (string.IsNullOrEmpty(remoteNode.ParentId))
-        {
-            throw new InvalidOperationException($"Cannot delete the volume root node with ID {remoteNode.Id}");
-        }
+        EnsureNodeIsNotRoot(remoteNode.ParentId, remoteNode.Id);
 
         var parameters = new MultipleNodeActionParameters(remoteNode.Id);
 
@@ -483,21 +457,6 @@ internal sealed class RemoteFileSystemClient : RemoteFileSystemClientBase, IFile
             }
         }
         catch (Exception ex) when (ExceptionMapping.TryMapException(ex, remoteNode.Id, includeObjectId: true, out var mappedException))
-        {
-            throw mappedException;
-        }
-    }
-
-    private async Task DeleteRevisionAsync(RemoteNode remoteNode, string revisionId, CancellationToken cancellationToken)
-    {
-        var remoteFile = ToRemoteFile(remoteNode);
-
-        try
-        {
-            await _fileApiClient.DeleteRevisionAsync(_shareId, remoteFile.Id, revisionId, cancellationToken)
-                .ThrowOnFailure().ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ExceptionMapping.TryMapException(ex, remoteFile.Id, includeObjectId: false, out var mappedException))
         {
             throw mappedException;
         }

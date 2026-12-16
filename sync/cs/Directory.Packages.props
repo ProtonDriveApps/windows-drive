@@ -10,28 +10,32 @@
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="CommunityToolkit.HighPerformance" Version="8.4.2" />
-    <PackageVersion Include="Dapper" Version="2.1.89" />
-    <PackageVersion Include="DotNext.Threading" Version="6.10.0" />
-    <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Polly" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
+    <PackageVersion Include="Dapper" Version="2.1.100" />
+    <PackageVersion Include="DotNext.Threading" Version="6.16.0" />
+    <PackageVersion Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+    <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
+    <PackageVersion Include="MetadataExtractor" Version="2.10.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Polly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Win32.SystemEvents" Version="10.0.16" />
     <PackageVersion Include="morelinq" Version="4.4.0" />
-    <PackageVersion Include="Polly.Core" Version="8.8.0" />
-    <PackageVersion Include="Proton.Drive.Sdk" Version="0.32.1-rust" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
+    <PackageVersion Include="Proton.Drive.Sdk" Version="0.33.1-rust" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="10.2.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Sentry" Version="6.12.1" />
+    <PackageVersion Include="Sentry" Version="7.1.0" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
     <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
-    <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
-    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" />
-    <PackageVersion Include="SkiaSharp" Version="4.153.1" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <!-- Native SkiaSharp library for Linux, which the SkiaSharp package does not include. Keep its version the same as SkiaSharp's -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="Vanara.PInvoke.CldApi" Version="5.0.8" />
     <PackageVersion Include="Vanara.PInvoke.Shell32" Version="5.0.8" />
   </ItemGroup>

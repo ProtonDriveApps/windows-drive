@@ -32,6 +32,13 @@
       <BindName>ApplicationFiles</BindName>
     </BindPath>
   </ItemGroup>
+  <!-- The CI passes the custom actions it has signed, which it cannot do within this build -->
+  <ItemGroup Condition="'$(CustomActionsFilesPath)' != ''">
+    <BindPath Include="$(CustomActionsFilesPath)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CustomActionsFilesPath)' == ''">
+    <ProjectReference Include="..\Proton.Drive.Installer.Extensions\Proton.Drive.Installer.Extensions.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="UI\Banner.png" />
     <Content Include="UI\Dialog.png" />
@@ -40,8 +47,5 @@
     <PackageReference Include="WixToolset.Heat" Version="5.0.*" />
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.*" />
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.*" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Proton.Drive.Installer.Extensions\Proton.Drive.Installer.Extensions.csproj" />
   </ItemGroup>
 </Project>

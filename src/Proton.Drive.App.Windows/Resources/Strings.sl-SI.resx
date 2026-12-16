@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Datoteka ali mapa se razlikuje</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Preverjanje podatkov ni uspelo</value>
   </data>
@@ -1516,8 +1519,11 @@ Vklopite in izklopite njeno sinhronizacijo, da jo obnovite in odpravite to napak
   <data name="SessionStatus_Value_Failed">
     <value>Prijava ni uspela. Poskusite preveriti internetno povezavo.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>Odjavljeni ste</value>
+  <data name="SessionStatus_Value_None">
+    <value>Signed out</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Signed out</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>Prijavljanje ...</value>

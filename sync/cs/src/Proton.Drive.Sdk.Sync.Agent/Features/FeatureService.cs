@@ -32,6 +32,7 @@ internal sealed class FeatureService : IFeatureFlagProvider, IStartableService, 
     private readonly TimeSpan _period;
     private readonly Lazy<IEnumerable<IFeatureFlagsAware>> _featureFlagsAware;
     private readonly Func<TimeSpan, IPeriodicTimer> _periodicTimerFactory;
+    private readonly Lock _notificationLock = new();
 
     private IReadOnlyDictionary<Feature, bool> _cachedFeatureFlags = new Dictionary<Feature, bool>();
 
@@ -111,24 +112,9 @@ internal sealed class FeatureService : IFeatureFlagProvider, IStartableService, 
             yield return (Feature.DriveCryptoEncryptBlocksWithPgpAead, IsEnabled: localFeatureFlags.DriveCryptoEncryptBlocksWithPgpAeadEnabled.Value);
         }
 
-        if (localFeatureFlags.FileConsistencyGuardEnabled.HasValue)
+        if (localFeatureFlags.PlaceholderThumbnailsEnabled.HasValue)
         {
-            yield return (Feature.DriveWindowsFileConsistencyGuard, IsEnabled: localFeatureFlags.FileConsistencyGuardEnabled.Value);
-        }
-
-        if (localFeatureFlags.FileConsistencyGuardDownloadWave1Enabled.HasValue)
-        {
-            yield return (Feature.DriveWindowsFileConsistencyGuardDownloadWave1, IsEnabled: localFeatureFlags.FileConsistencyGuardDownloadWave1Enabled.Value);
-        }
-
-        if (localFeatureFlags.FileConsistencyGuardDownloadWave2Enabled.HasValue)
-        {
-            yield return (Feature.DriveWindowsFileConsistencyGuardDownloadWave2, IsEnabled: localFeatureFlags.FileConsistencyGuardDownloadWave2Enabled.Value);
-        }
-
-        if (localFeatureFlags.FileConsistencyGuardSanitizationEnabled.HasValue)
-        {
-            yield return (Feature.DriveWindowsFileConsistencyGuardSanitization, IsEnabled: localFeatureFlags.FileConsistencyGuardSanitizationEnabled.Value);
+            yield return (Feature.DriveWindowsPlaceholderThumbnails, IsEnabled: localFeatureFlags.PlaceholderThumbnailsEnabled.Value);
         }
     }
 
@@ -275,9 +261,14 @@ internal sealed class FeatureService : IFeatureFlagProvider, IStartableService, 
 
     private void NotifyFeatureFlagsChange()
     {
-        var featureFlags = _localFeatureOverrides.UnionBy(_cachedFeatureFlags, x => x.Key);
+        // The refresh timer and LoadCache can notify concurrently. Reading the cache under the lock ensures
+        // that the latest flags are delivered last.
+        lock (_notificationLock)
+        {
+            var featureFlags = _localFeatureOverrides.UnionBy(_cachedFeatureFlags, x => x.Key);
 
-        OnFeatureFlagsChanged(featureFlags.ToDictionary().AsReadOnly());
+            OnFeatureFlagsChanged(featureFlags.ToDictionary().AsReadOnly());
+        }
     }
 
     private void OnFeatureFlagsChanged(IReadOnlyDictionary<Feature, bool> features)

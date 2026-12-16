@@ -155,11 +155,6 @@ internal sealed class PhotoFileSystemClient : IPhotoFileSystemClient<long>
         throw new NotSupportedException();
     }
 
-    public Task DeleteRevisionAsync(NodeInfo<long> info, CancellationToken cancellationToken)
-    {
-        throw new NotSupportedException();
-    }
-
     public void SetInSyncState(NodeInfo<long> info)
     {
         throw new NotSupportedException();

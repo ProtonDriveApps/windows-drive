@@ -98,19 +98,16 @@ internal sealed class HybridRemoteFileSystemClient : IFileSystemClient<string>
         return _legacyClient.MoveAsync(info, destinationInfo, cancellationToken);
     }
 
-    public Task DeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
+    public async Task DeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
-        return _legacyClient.DeleteAsync(info, cancellationToken);
+        var client = await GetClientAsync(cancellationToken).ConfigureAwait(false);
+
+        await client.DeleteAsync(info, cancellationToken).ConfigureAwait(false);
     }
 
     public Task DeletePermanentlyAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
         return _legacyClient.DeletePermanentlyAsync(info, cancellationToken);
-    }
-
-    public Task DeleteRevisionAsync(NodeInfo<string> info, CancellationToken cancellationToken)
-    {
-        return _legacyClient.DeleteRevisionAsync(info, cancellationToken);
     }
 
     public void SetInSyncState(NodeInfo<string> info)
@@ -121,5 +118,16 @@ internal sealed class HybridRemoteFileSystemClient : IFileSystemClient<string>
     public Task HydrateFileAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
         return _sdkClient.HydrateFileAsync(info, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets the client for the operations of the first part of the migration to the SDK client: the legacy client while its kill switch is set.
+    /// File transfers stay on the SDK client when it is set.
+    /// </summary>
+    private async Task<IFileSystemClient<string>> GetClientAsync(CancellationToken cancellationToken)
+    {
+        return await _featureFlagProvider.IsEnabledAsync(Feature.DriveWindowsSdkMigrationPart1Disabled, cancellationToken).ConfigureAwait(false)
+            ? _legacyClient
+            : _sdkClient;
     }
 }

@@ -3,12 +3,17 @@ namespace Proton.Drive.Sdk.Sync.Shared.Authentication;
 public enum SessionStatus
 {
     /// <summary>
-    /// User session not started, initial status
+    /// The persisted session has not been checked yet. Initial status, never reported
     /// </summary>
-    NotStarted,
+    None,
 
     /// <summary>
-    /// Starting the user session including the saved session
+    /// No session is started and the user is not signing in
+    /// </summary>
+    SignedOut,
+
+    /// <summary>
+    /// Validating the loaded session
     /// </summary>
     Starting,
 
@@ -28,7 +33,7 @@ public enum SessionStatus
     Ending,
 
     /// <summary>
-    /// Failed to start saved user session
+    /// Validating the loaded session failed without the session being ended
     /// </summary>
     Failed,
 }

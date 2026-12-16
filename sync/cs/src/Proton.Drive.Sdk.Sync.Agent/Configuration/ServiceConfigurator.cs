@@ -8,7 +8,6 @@ using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Observability;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Observability.TransferPerformance;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry.Errors;
-using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry.FileIntegrity;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry.MappingSetup;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry.Synchronization;
 using Proton.Drive.Sdk.Sync.Agent.Diagnostics.Telemetry.ThumbnailGeneration;
@@ -17,7 +16,6 @@ using Proton.Drive.Sdk.Sync.Agent.Drive.Services.Events;
 using Proton.Drive.Sdk.Sync.Agent.Features;
 using Proton.Drive.Sdk.Sync.Agent.FileSystem.Local;
 using Proton.Drive.Sdk.Sync.Agent.FileSystem.Remote;
-using Proton.Drive.Sdk.Sync.Agent.Health.FileConsistency;
 using Proton.Drive.Sdk.Sync.Agent.Mapping;
 using Proton.Drive.Sdk.Sync.Agent.Mapping.Setup;
 using Proton.Drive.Sdk.Sync.Agent.Mapping.Setup.CloudFiles;
@@ -80,6 +78,7 @@ public static class ServiceConfigurator
                         new LocalFeatureFlags()) // Local feature flags are optional
 
                 .AddSingleton(GetDriveApiConfig)
+                .AddWebSignInConfig()
                 .AddApiClients()
                 .AddFileSystemClient()
 
@@ -131,16 +130,6 @@ public static class ServiceConfigurator
                     provider => provider.GetRequiredService<ClearingOnAccountSwitchingRepositoryDecorator<DeviceSettings>>())
                 .AddSingleton<IAccountSwitchingHandler>(
                     provider => provider.GetRequiredService<ClearingOnAccountSwitchingRepositoryDecorator<DeviceSettings>>())
-
-                .AddSingleton(
-                    provider =>
-                        new ClearingOnAccountSwitchingRepositoryDecorator<FileConsistencyGuardSettings>(
-                            provider.GetRequiredService<IRepositoryFactory>()
-                                .GetCachingRepository<FileConsistencyGuardSettings>("FileConsistencyGuardSettings.json")))
-                .AddSingleton<IRepository<FileConsistencyGuardSettings>>(
-                    provider => provider.GetRequiredService<ClearingOnAccountSwitchingRepositoryDecorator<FileConsistencyGuardSettings>>())
-                .AddSingleton<IAccountSwitchingHandler>(
-                    provider => provider.GetRequiredService<ClearingOnAccountSwitchingRepositoryDecorator<FileConsistencyGuardSettings>>())
 
                 .AddSingleton(
                     provider => provider.GetRequiredService<IRepositoryFactory>()
@@ -303,6 +292,7 @@ public static class ServiceConfigurator
 
                 .AddSingleton<SyncStateClearingService>()
                 .AddSingleton<IAccountSwitchingHandler>(provider => provider.GetRequiredService<SyncStateClearingService>())
+                .AddSingleton<IStartableService, ObsoleteDataFileDeletionService>()
 
                 .AddSingleton<RemoteIdsFromLocalPathProvider>()
                 .AddSingleton<IRemoteIdsFromLocalPathProvider>(provider => provider.GetRequiredService<RemoteIdsFromLocalPathProvider>())
@@ -323,7 +313,6 @@ public static class ServiceConfigurator
                 .AddSingleton<ISyncStateAware>(provider => provider.GetRequiredService<ResilientSetup>())
                 .AddSingleton<IStoppableService>(provider => provider.GetRequiredService<ResilientSetup>())
 
-                .AddSingleton<ISwitchingToVolumeEventsHandler, SwitchingToVolumeEventsHandler>()
                 .AddSingleton<LocalRootMapForDeletionDetectionFactory>()
                 .AddSingleton<RemoteDecoratedFileSystemClientFactory>()
                 .AddSingleton<RemoteDecoratedEventLogClientFactory>()
@@ -338,10 +327,6 @@ public static class ServiceConfigurator
 
                 .AddSingleton<SyncAgentFactory>()
 
-                .AddSingleton<IFileConsistencyGuardFactory, FileConsistencyGuardFactory>()
-                .AddSingleton<FileConsistencyGuardStatusReporter>()
-                .AddSingleton<FileConsistencyGuardApplicabilityVerifier>()
-
                 .AddSingleton<RemoteRootMapForDeletionDetectionFactory>()
 
                 .AddSingleton<CoreEventService>()
@@ -354,7 +339,6 @@ public static class ServiceConfigurator
                 .AddSingleton<IRemoteSettingsAware>(provider => provider.GetRequiredService<TelemetryService>())
 
                 .AddSingleton<IPeriodicTelemetryReportProvider, ErrorReportProvider>()
-                .AddSingleton<IPeriodicTelemetryReportProvider, FileIntegrityReportProvider>()
                 .AddSingleton<IPeriodicTelemetryReportProvider, MappingSetupReportProvider>()
 
                 .AddSingleton<SynchronizationReportProvider>()
@@ -364,9 +348,6 @@ public static class ServiceConfigurator
                 .AddSingleton<IThumbnailGenerationMetricsCollector, ThumbnailGenerationMetricsCollector>()
                 .AddSingleton<ThumbnailGenerationReportingService>()
                 .AddSingleton<IRemoteSettingsAware>(provider => provider.GetRequiredService<ThumbnailGenerationReportingService>())
-
-                .AddSingleton<FileIntegrityStatistics>()
-                .AddSingleton<IStartableService>(provider => provider.GetRequiredService<FileIntegrityStatistics>())
 
                 .AddSingleton<TransferPerformanceMonitors>()
 
@@ -434,6 +415,20 @@ public static class ServiceConfigurator
         provider.InitializeApiClients();
 
         provider.GetRequiredService<UserStateChangeHandler>();
+    }
+
+    /// <summary>
+    /// Registers the configuration of web sign-in from the optional <c>WebSignIn</c> section. Without the section,
+    /// or with an incomplete one, the agent starts normally and web sign-in is not available.
+    /// A value that cannot be read as a URL is a configuration error, as in the other sections.
+    /// </summary>
+    private static IServiceCollection AddWebSignInConfig(this IServiceCollection services)
+    {
+        return services.AddSingleton(
+            provider => provider.GetRequiredService<IConfiguration>()
+                    .GetSection("WebSignIn")
+                    .Get<WebSignInConfig>(options => options.BindNonPublicProperties = true)
+                ?? new WebSignInConfig());
     }
 
     private static DriveApiConfig GetDriveApiConfig(IServiceProvider provider)

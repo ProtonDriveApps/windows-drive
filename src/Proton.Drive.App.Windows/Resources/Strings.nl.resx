@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Bestand of map is afgeweken</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Het bestand heeft meer dan één harde koppeling en kan niet worden gesynchroniseerd. Verplaats het uit de Proton Drive-map of verwijder de extra koppelingen.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Verificatie gegevens mislukt</value>
   </data>
@@ -1519,7 +1522,10 @@ De inhoud van bestanden wordt alleen op aanvraag gedownload.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Aanmelden mislukt. Controleer uw internetverbinding.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Uitgelogd</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Uitgelogd</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

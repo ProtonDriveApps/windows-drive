@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
 using Polly.Extensions.Http;
@@ -113,6 +114,7 @@ public static class ServiceConfigurator
                 .AddSingleton<IStoppableService>(provider => provider.GetRequiredService<PhotoImportFolderService>())
                 .AddSingleton<IAccountSwitchingAware>(provider => provider.GetRequiredService<PhotoImportFolderService>())
 
+                .AddOnboardingConfig()
                 .AddSingleton<OnboardingService>()
                 .AddSingleton<IOnboardingService>(provider => provider.GetRequiredService<OnboardingService>())
                 .AddSingleton<IStartableService>(provider => provider.GetRequiredService<OnboardingService>())
@@ -181,6 +183,13 @@ public static class ServiceConfigurator
                 .AddSingleton<IAccountStateAware>(provider => provider.GetRequiredService<ActivityService>())
                 .AddSingleton<IUserStateAware>(provider => provider.GetRequiredService<ActivityService>())
             ;
+    }
+
+    internal static IServiceCollection AddOnboardingConfig(this IServiceCollection services)
+    {
+        return services.AddSingleton(
+            provider => provider.GetRequiredService<IConfiguration>().GetSection("Onboarding").Get<OnboardingConfig>(options => options.BindNonPublicProperties = true) ??
+                new OnboardingConfig()); // The onboarding configuration is optional
     }
 
     private static IServiceCollection AddNotificationResources(this IServiceCollection services)

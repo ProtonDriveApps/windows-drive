@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Fil eller mappe er afveget</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Filen har mere end ét fillink og kan ikke synkroniseres. Flyt den ud af Proton Drive-mappen eller fjern de ekstra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Verificering af data mislykkedes</value>
   </data>
@@ -1518,7 +1521,10 @@ Indholdet af filerne downloades kun efter behov.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Log-in mislykkedes. Prøv at tjekke din internetforbindelse.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Logget ud</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Logget ud</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

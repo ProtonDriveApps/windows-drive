@@ -18,7 +18,7 @@ internal sealed class CoreEventService : ISessionStateAware, IStoppableService, 
     private readonly SingleAction _getEvents;
     private readonly ISchedulerTimer _timer;
 
-    private SessionStatus _sessionStatus = SessionStatus.NotStarted;
+    private SessionStatus _sessionStatus = SessionStatus.None;
     private CoreEventResumeToken _resumeToken = CoreEventResumeToken.Start;
     private bool _stopping;
 

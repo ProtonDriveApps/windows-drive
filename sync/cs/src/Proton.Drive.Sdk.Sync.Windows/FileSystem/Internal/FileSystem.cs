@@ -206,8 +206,7 @@ internal static class FileSystem
                     return;
 
                 default:
-                    var error = (int)NtDll.RtlNtStatusToDosError(status);
-                    throw Win32Marshal.GetExceptionForWin32Error(error);
+                    throw Win32Marshal.GetExceptionForNtStatus(status);
             }
         }
         finally
@@ -252,8 +251,7 @@ internal static class FileSystem
                     return;
 
                 default:
-                    var error = (int)NtDll.RtlNtStatusToDosError(status);
-                    throw Win32Marshal.GetExceptionForWin32Error(error);
+                    throw Win32Marshal.GetExceptionForNtStatus(status);
             }
         }
         finally

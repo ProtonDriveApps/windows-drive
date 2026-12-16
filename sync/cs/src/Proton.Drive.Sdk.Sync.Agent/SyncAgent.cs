@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Proton.Drive.Sdk.Sync.Adapter;
 using Proton.Drive.Sdk.Sync.Adapter.Shared;
 using Proton.Drive.Sdk.Sync.Agent.Health;
-using Proton.Drive.Sdk.Sync.Agent.Health.FileConsistency;
 using Proton.Drive.Sdk.Sync.DataAccess.Databases;
 using Proton.Drive.Sdk.Sync.Engine;
 using Proton.Drive.Sdk.Sync.Shared;
@@ -32,7 +31,6 @@ internal class SyncAgent : IDisposable
     private readonly LocalAdapterDatabase _localAdapterDatabase;
     private readonly SyncEngineDatabase _syncEngineDatabase;
     private readonly StateConsistencyGuard<long> _stateConsistencyGuard;
-    private readonly IFileConsistencyGuard _fileConsistencyGuard;
     private readonly IClock _clock;
     private readonly IErrorCounter _errorCounter;
     private readonly ILogger<SyncAgent> _logger;
@@ -62,7 +60,6 @@ internal class SyncAgent : IDisposable
         LocalAdapterDatabase localAdapterDatabase,
         SyncEngineDatabase syncEngineDatabase,
         StateConsistencyGuard<long> stateConsistencyGuard,
-        IFileConsistencyGuard fileConsistencyGuard,
         IScheduler scheduler,
         IClock clock,
         IErrorCounter errorCounter,
@@ -75,7 +72,6 @@ internal class SyncAgent : IDisposable
         _localAdapterDatabase = localAdapterDatabase;
         _syncEngineDatabase = syncEngineDatabase;
         _stateConsistencyGuard = stateConsistencyGuard;
-        _fileConsistencyGuard = fileConsistencyGuard;
         _clock = clock;
         _errorCounter = errorCounter;
         _logger = logger;
@@ -201,8 +197,6 @@ internal class SyncAgent : IDisposable
         _synchronizationTimer.Start();
         Synchronize();
 
-        _fileConsistencyGuard.StartExecuting();
-
         return true;
     }
 
@@ -229,11 +223,7 @@ internal class SyncAgent : IDisposable
 
         Status = SyncStatus.Terminating;
 
-        var stopFileConsistencyGuardTask = _fileConsistencyGuard.StopExecutingAsync();
-
         await WaitSyncEngineToFinishSynchronizingAsync().ConfigureAwait(false);
-
-        await stopFileConsistencyGuardTask.ConfigureAwait(false);
 
         try
         {

@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>A pasta ou o ficheiro foi modificado.</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>O ficheiro tem mais do que uma ligação física e não pode ser sincronizado. Mova-o para fora da pasta do Proton Drive ou remova as ligações adicionais.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Erro na verificação dos dados</value>
   </data>
@@ -1520,7 +1523,10 @@ O conteúdo do ficheiro será transferido apenas a pedido.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Erro no registo. Tente verificar a sua ligação à internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Sessão terminada</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Sessão terminada</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

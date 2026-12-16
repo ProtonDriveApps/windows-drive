@@ -8,7 +8,6 @@ internal abstract record RemoteNode(
     Link Link,
     string Name,
     PgpSessionKey NameSessionKey,
-    string? ParentPath,
     PgpPrivateKey PrivateKey,
     ReadOnlyMemory<byte> Passphrase,
     PgpSessionKey PassphraseSessionKey,

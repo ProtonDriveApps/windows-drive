@@ -69,7 +69,7 @@ internal sealed class SyncStateViewModel
         _delayBeforeDisplayingSyncInitializationProgress = appConfig.DelayBeforeDisplayingSyncInitializationProgress;
 
         _retrySyncCommand = new AsyncRelayCommand(RetrySyncAsync, CanRetrySync);
-        _fixItemNameCommand = new RelayCommand<SyncActivityItemViewModel>(OpenRenameItemDialog);
+        _fixItemNameCommand = new RelayCommand<SyncActivityItemViewModel>(OpenRenameItemDialog, CanRenameItem);
         _updateNowCommand = new RelayCommand(updateService.StartUpdating, CanUpdate);
 
         updateService.StateChanged += OnUpdateStateChanged;
@@ -322,6 +322,11 @@ internal sealed class SyncStateViewModel
     private static bool ItemSyncHasFailed(object item)
     {
         return item is SyncActivityItemViewModel { Status: SyncActivityItemStatus.Failed or SyncActivityItemStatus.Warning };
+    }
+
+    private static bool CanRenameItem(SyncActivityItemViewModel? item)
+    {
+        return item is { Replica: Replica.Local };
     }
 
     private void PauseSyncTemporarily(object? parameter)

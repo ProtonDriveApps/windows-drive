@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Plik lub folder uległ rozbieżności</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Weryfikacja danych nie powiodła się</value>
   </data>
@@ -491,7 +494,7 @@ Włącz ponownie synchronizację, aby go przywrócić i usunąć błąd.</value>
     <value>Dostępna jest aktualizacja</value>
   </data>
   <data name="Main_About_Button_UpdateNow">
-    <value>_Zaktualizuj teraz</value>
+    <value>Zaktualizuj teraz</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_About_Button_UpdateNow_HelpText">
@@ -504,11 +507,11 @@ Włącz ponownie synchronizację, aby go przywrócić i usunąć błąd.</value>
     <value>Data wydania</value>
   </data>
   <data name="Main_About_Link_PrivacyPolicy">
-    <value>_Polityka prywatności</value>
+    <value>Polityka prywatności</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_About_Link_TermsOfService">
-    <value>_Regulamin</value>
+    <value>Regulamin</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_About_ReleaseHistory_Label_New">
@@ -577,7 +580,7 @@ Włącz ponownie synchronizację, aby go przywrócić i usunąć błąd.</value>
     <value>Wyloguj się z Proton Drive</value>
   </data>
   <data name="Main_Account_SignOut_Title">
-    <value>_Wyloguj</value>
+    <value>Wyloguj</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_Account_Storage_Button_UpgradePlan">
@@ -813,7 +816,7 @@ Włącz ponownie synchronizację, aby go przywrócić i usunąć błąd.</value>
     <value>{0} folder(s) cannot be synced because network folders are not supported</value>
   </data>
   <data name="Main_MyComputer_Folders_AddFolders_ValidationError_NonSyncableFolderFormat">
-    <value>Nie można synchronizować {0} folder(ów), ponieważ są to folder(y) systemowe.</value>
+    <value>{0} Foldery nie mogą być zsynchronizowane, ponieważ są to foldery systemowe</value>
   </data>
   <data name="Main_MyComputer_Folders_AddFolders_ValidationError_UnableToAddFoldersFormat">
     <value>Unable to add {0} folder(s)</value>
@@ -1111,7 +1114,7 @@ Zawartość plików będzie pobierana na żądanie.</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_SharedWithMe_Menu_Item_RemoveMe">
-    <value>_Usuń mnie</value>
+    <value>Usuń mnie</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Main_SharedWithMe_Onboarding_Button_Close_HelpText">
@@ -1309,7 +1312,7 @@ Zawartość plików będzie pobierana na żądanie.</value>
     <value>Lokalny folder musi być pusty przed skonfigurowaniem synchronizacji</value>
   </data>
   <data name="MappingErrorCode_Value_LocalVolumeDiverged">
-    <value>Numer seryjny woluminu lokalnego uległ zmianie. Skonfiguruj nowy folder synchronizacji.</value>
+    <value>Numer seryjny woluminu uległ zmianie. Skonfiguruj nowy folder synchronizacji.</value>
   </data>
   <data name="MappingErrorCode_Value_LocalVolumeNotSupported">
     <value>Typ lokalnego dysku jest nieobsługiwany. Spróbuj skonfigurować folder synchronizacji na innym lokalnym dysku.</value>
@@ -1418,7 +1421,7 @@ Zawartość plików będzie pobierana na żądanie.</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_NotNow">
-    <value>_Nie teraz</value>
+    <value>Nie teraz</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_Upgrade">
@@ -1520,8 +1523,11 @@ Zawartość plików będzie pobierana na żądanie.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Logowanie się nie powiodło. Sprawdź połączenie internetowe.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>Wylogowano</value>
+  <data name="SessionStatus_Value_None">
+    <value>Signed out</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Signed out</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>Logowanie...</value>
@@ -1579,10 +1585,10 @@ Zawartość plików będzie pobierana na żądanie.</value>
     <value>Drugie hasło</value>
   </data>
   <data name="SignIn_Text_SecurityKey">
-    <value>Wstaw klucz bezpieczeństwa powiązany z Twoim kontem Proton.</value>
+    <value>Użyj klucza bezpieczeństwa powiązanego z kontem Proton.</value>
   </data>
   <data name="SignIn_Text_SecurityKeyNotSupported">
-    <value>Twój system nie obsługuje klucza zabezpieczeń</value>
+    <value>System nie obsługuje kluczy bezpieczeństwa</value>
   </data>
   <data name="SignIn_Text_Username">
     <value>Adres e-mail lub nazwa użytkownika</value>

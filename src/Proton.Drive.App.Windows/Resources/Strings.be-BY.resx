@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Неадпаведнасць файла або папкі</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Файл змяшчае больш за адну жорсткую спасылку і не можа быць сінхранізаваны. Прыбярыце яго з папкі Proton Drive або выдаліце дадатковыя спасылкі.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Збой спраўджання даных</value>
   </data>
@@ -1520,8 +1523,11 @@
   <data name="SessionStatus_Value_Failed">
     <value>Збой уваходу. Паспрабуйце праверыць сваё падключэнне да інтэрнэту.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>Вы выйшлі</value>
+  <data name="SessionStatus_Value_None">
+    <value>Выйсці</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Выкананы выхад</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>Адбываецца ўваход...</value>

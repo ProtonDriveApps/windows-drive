@@ -90,50 +90,6 @@ internal sealed class RemoteNodeService : IRemoteNodeService
         return await GetRemoteNodeAsync(parentKeyHolder, link, cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<RemoteNode> GetRemoteNodeAsync(IPrivateKeyHolder parent, Link link, CancellationToken cancellationToken)
-    {
-        return GetRemoteNodeAsync(parent, link, parentPath: null, cancellationToken);
-    }
-
-    public async Task<RemoteNode> GetRemoteNodeFromHierarchyAsync(
-        string rootShareId,
-        IEnumerable<Link> linkHierarchyFromRootToNode,
-        CancellationToken cancellationToken)
-    {
-        var parentPathBuilder = new StringBuilder();
-        var isRootFolder = true;
-        Link? lastLink = null;
-
-        // Cache all the ancestor nodes (without further API calls)
-        foreach (var link in linkHierarchyFromRootToNode)
-        {
-            lastLink = link;
-            var node = await _remoteNodeCache.GetOrAddAsync(
-                    new RemoteNodeCacheKey(link.Id),
-                    async () => await GetRemoteNodeAsync(rootShareId, link, cancellationToken).ConfigureAwait(false),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            var parentName = node.Name;
-
-            if (!isRootFolder)
-            {
-                parentPathBuilder.Append(Path.DirectorySeparatorChar).Append(parentName);
-            }
-
-            isRootFolder = false;
-        }
-
-        if (lastLink is null)
-        {
-            throw new ArgumentException("Hierarchy cannot be empty", nameof(linkHierarchyFromRootToNode));
-        }
-
-        var parentPath = parentPathBuilder.Length == 0 ? Path.DirectorySeparatorChar.ToString() : parentPathBuilder.ToString();
-
-        return await GetRemoteNodeAsync(rootShareId, lastLink, parentPath, cancellationToken).ConfigureAwait(false);
-    }
-
     public async Task<Share> GetShareAsync(string shareId, CancellationToken cancellationToken)
     {
         return await _shareCache.GetOrAddAsync(
@@ -143,16 +99,7 @@ internal sealed class RemoteNodeService : IRemoteNodeService
             .ConfigureAwait(false);
     }
 
-    private async Task<RemoteNode> GetRemoteNodeAsync(string shareId, Link link, string parentPath, CancellationToken cancellationToken)
-    {
-        var parentKeyHolder = link.ParentId is not null
-            ? await GetRemoteNodeAsync(shareId, link.ParentId, cancellationToken).ConfigureAwait(false)
-            : (IPrivateKeyHolder)await GetShareAsync(shareId, cancellationToken).ConfigureAwait(false);
-
-        return await GetRemoteNodeAsync(parentKeyHolder, link, parentPath, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<RemoteNode> GetRemoteNodeAsync(IPrivateKeyHolder parent, Link link, string? parentPath, CancellationToken cancellationToken)
+    public async Task<RemoteNode> GetRemoteNodeAsync(IPrivateKeyHolder parent, Link link, CancellationToken cancellationToken)
     {
         var passphraseDecrypter = await _cryptographyService
             .CreateNodeNameAndKeyPassphraseDecrypterAsync(parent.PrivateKey, link.SignatureEmailAddress, cancellationToken)
@@ -183,7 +130,6 @@ internal sealed class RemoteNodeService : IRemoteNodeService
                     link,
                     name,
                     nameSessionKey,
-                    parentPath,
                     nodeKey,
                     passphrase,
                     passphraseSessionKey,
@@ -197,7 +143,6 @@ internal sealed class RemoteNodeService : IRemoteNodeService
                     link,
                     name,
                     nameSessionKey,
-                    parentPath,
                     nodeKey,
                     passphrase,
                     passphraseSessionKey,
@@ -211,7 +156,6 @@ internal sealed class RemoteNodeService : IRemoteNodeService
                     link,
                     name,
                     nameSessionKey,
-                    parentPath,
                     nodeKey,
                     passphrase,
                     passphraseSessionKey,

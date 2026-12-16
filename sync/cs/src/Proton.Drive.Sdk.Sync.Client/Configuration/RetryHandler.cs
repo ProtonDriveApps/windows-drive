@@ -1,6 +1,4 @@
-using System.Net;
 using Polly;
-using Polly.CircuitBreaker;
 using Polly.Retry;
 
 namespace Proton.Drive.Sdk.Sync.Client.Configuration;
@@ -95,12 +93,8 @@ internal sealed class RetryHandler : DelegatingHandler
                 new RetryStrategyOptions<WrappedHttpResponseMessage>
                 {
                     ShouldHandle = new PredicateBuilder<WrappedHttpResponseMessage>()
-                        .HandleResult(args => args.Message.StatusCode is HttpStatusCode.TooManyRequests)
-                        .HandleResult(args => args.Message.StatusCode is HttpStatusCode.RequestTimeout)
-                        .HandleResult(args => args.Message.StatusCode is >= HttpStatusCode.InternalServerError and < (HttpStatusCode)600)
-                        .Handle<HttpRequestException>()
-                        .Handle<BrokenCircuitException>()
-                        .Handle<TimeoutException>(),
+                        .HandleResult(args => TransientHttpFailure.IsTransient(args.Message.StatusCode))
+                        .Handle<Exception>(TransientHttpFailure.IsTransient),
                     MaxRetryAttempts = numberOfRetries,
                     DelayGenerator = args => ValueTask.FromResult((TimeSpan?)TimeSpan.FromSeconds(Math.Pow(2.5, args.AttemptNumber) / 4)),
                 })

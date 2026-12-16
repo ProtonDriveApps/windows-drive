@@ -25,6 +25,7 @@ using Proton.Drive.Sdk.Sync.Windows.FileSystem;
 using Proton.Drive.Sdk.Sync.Windows.FileSystem.Integration;
 using Proton.Drive.Sdk.Sync.Windows.FileSystem.OnDemand;
 using Proton.Drive.Sdk.Sync.Windows.Shell;
+using Proton.Drive.Sdk.Sync.Windows.Shell.Thumbnails;
 using Proton.Drive.Shared;
 using Proton.Drive.Shared.Configuration;
 using Proton.Drive.Shared.Localization;
@@ -190,12 +191,20 @@ public static class Program
 
     private static async Task OpenDocumentFromOtherProcessAsync(string documentPath, CancellationToken cancellationToken)
     {
-        var ipcClient = await NamedPipeBasedIpcClient.ConnectAsync(NamedPipeBasedIpcServer.PipeName, TimeSpan.FromSeconds(1), cancellationToken)
-            .ConfigureAwait(false);
-
-        await using (ipcClient.ConfigureAwait(false))
+        try
         {
-            await ipcClient.WriteAsync(IpcMessageType.OpenDocumentCommand, documentPath, cancellationToken).ConfigureAwait(false);
+            var ipcClient = await NamedPipeBasedIpcClient.ConnectAsync(NamedPipeBasedIpcServer.PipeName, TimeSpan.FromSeconds(1), cancellationToken)
+                .ConfigureAwait(false);
+
+            await using (ipcClient.ConfigureAwait(false))
+            {
+                await ipcClient.WriteAsync(IpcMessageType.OpenDocumentCommand, documentPath, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (NamedPipeBasedIpcClient.IsCommunicationFailure(ex))
+        {
+            // For example, another user created the pipe of this Windows session first.
+            // This process has no logger, so it exits without opening the document instead of crashing.
         }
     }
 
@@ -289,6 +298,8 @@ public static class Program
         LocalMappedFoldersTeardownService.TryTearDownLocalFolders(localFolderStructureProtector, placeholderConverter, readOnlyFileAttributeRemover);
 
         SystemToastNotificationService.Uninstall();
+
+        PlaceholderThumbnailProviderRegistration.TryUnregisterClass();
 
         Win32ShellSyncFolderRegistry.Unregister();
 

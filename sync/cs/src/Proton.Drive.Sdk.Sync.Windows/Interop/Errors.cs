@@ -63,6 +63,7 @@ public static class Errors
     internal const int ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING = 0x16A;
     internal const int ERROR_UNSUCCESSFUL_CLOUD_OPERATION = 0x185;
     internal const int ERROR_CLOUD_FILE_ACCESS_DENIED = 0x18B;
+    internal const int ERROR_CLOUD_FILE_INCOMPATIBLE_HARDLINKS = 0x18C;
     internal const int ERROR_NOT_COMPLETED_CLOUD_OPERATION = 0x1AA;
 
     internal const int ERROR_ARITHMETIC_OVERFLOW = 0x216;

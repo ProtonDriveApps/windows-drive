@@ -104,6 +104,7 @@
                         VerticalAlignment="Center" />
 
                     <TextBlock
+                        AutomationProperties.AutomationId="SecondFactorErrorText"
                         Grid.Column="1"
                         Text="{Binding Path=(Validation.Errors)[0].ErrorContent, ElementName=CodeBox}"
                         TextTrimming="CharacterEllipsis"

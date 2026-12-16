@@ -28,16 +28,6 @@ public enum ErrorScope
     StorageOptimization,
 
     /// <summary>
-    /// Error occured during the file consistency guard execution
-    /// </summary>
-    DataIntegrity,
-
-    /// <summary>
-    /// Error occurred while handling a file by the file consistency guard
-    /// </summary>
-    DataIntegrityItemOperation,
-
-    /// <summary>
     /// Error occurred while importing photos
     /// </summary>
     PhotoImport,

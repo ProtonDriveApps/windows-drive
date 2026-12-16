@@ -1,4 +1,3 @@
-using Proton.Drive.Sdk.Sync.Shared;
 using Proton.Drive.Sdk.Sync.Shared.ExecutionStatistics;
 using Proton.Drive.Sdk.Sync.Shared.SyncActivity;
 
@@ -23,12 +22,6 @@ public interface IManagedAdapter<TId> : IExecutionStatisticsProvider
     bool HasUpdatesToSynchronize { get; }
 
     /// <summary>
-    /// An intermittent transacted scheduler used by the adapter for synchronizing access
-    /// to the internal state and adapter database.
-    /// </summary>
-    ITransactedScheduler SyncScheduler { get; }
-
-    /// <summary>
     /// Starts automatic file system event-based update detection and retrieves attributes
     /// of the replica root node.
     /// </summary>
@@ -48,13 +41,4 @@ public interface IManagedAdapter<TId> : IExecutionStatisticsProvider
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous update detection operation.</returns>
     Task DetectUpdatesAsync(CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Triggers a pseudo edit for the specified file, simulating a content change.
-    /// </summary>
-    /// <param name="id">The file node ID to trigger pseudo edit for.</param>
-    /// <param name="requestedVersion">Expected file content version.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    Task TriggerPseudoFileEditAsync(TId id, long requestedVersion, CancellationToken cancellationToken);
 }

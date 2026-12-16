@@ -6,12 +6,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Proton.Drive.Shared\Proton.Drive.Shared.csproj" />
-    <ProjectReference Include="..\Proton.Drive.Sdk.Sync.Shared\Proton.Drive.Sdk.Sync.Shared.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Proton.Drive.Shared\Proton.Drive.Shared.csproj" />
+    <ProjectReference Include="..\Proton.Drive.Sdk.Sync.Shared\Proton.Drive.Sdk.Sync.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,6 +27,7 @@
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <InternalsVisibleTo Include="Proton.Drive.App.Tests" />
     <InternalsVisibleTo Include="Proton.Drive.Sdk.Sync.Agent.Tests" />
+    <InternalsVisibleTo Include="Proton.Drive.Daemon.Linux.Tests" />
   </ItemGroup>
 
 </Project>

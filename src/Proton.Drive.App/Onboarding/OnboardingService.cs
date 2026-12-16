@@ -3,14 +3,13 @@ using Microsoft.Extensions.Logging;
 using Proton.Drive.App.Settings;
 using Proton.Drive.Sdk.Sync.Agent.Account;
 using Proton.Drive.Sdk.Sync.Agent.Services;
-using Proton.Drive.Shared.Configuration;
 using Proton.Drive.Shared.Repository;
 
 namespace Proton.Drive.App.Onboarding;
 
 internal sealed class OnboardingService : IOnboardingService, IStartableService, IAccountSwitchingAware
 {
-    private readonly LocalFeatureFlags _localFeatureFlags;
+    private readonly OnboardingConfig _config;
     private readonly Lazy<IEnumerable<IOnboardingStateAware>> _onboardingStateAware;
     private readonly Lazy<IEnumerable<ISharedWithMeOnboardingStateAware>> _sharedWithMeOnboardingStateAware;
     private readonly Lazy<IEnumerable<IPhotosOnboardingStateAware>> _photosOnboardingStateAware;
@@ -21,7 +20,7 @@ internal sealed class OnboardingService : IOnboardingService, IStartableService,
     private OnboardingState _state = OnboardingState.Initial;
 
     public OnboardingService(
-        LocalFeatureFlags localFeatureFlags,
+        OnboardingConfig config,
         Lazy<IEnumerable<IOnboardingStateAware>> onboardingStateAware,
         Lazy<IEnumerable<ISharedWithMeOnboardingStateAware>> sharedWithMeOnboardingStateAware,
         Lazy<IEnumerable<IPhotosOnboardingStateAware>> photosOnboardingStateAware,
@@ -29,7 +28,7 @@ internal sealed class OnboardingService : IOnboardingService, IStartableService,
         IRepository<OnboardingSettings> settings,
         ILogger<OnboardingService> logger)
     {
-        _localFeatureFlags = localFeatureFlags;
+        _config = config;
         _onboardingStateAware = onboardingStateAware;
         _sharedWithMeOnboardingStateAware = sharedWithMeOnboardingStateAware;
         _photosOnboardingStateAware = photosOnboardingStateAware;
@@ -209,7 +208,7 @@ internal sealed class OnboardingService : IOnboardingService, IStartableService,
             return OnboardingStep.AccountRootFolderSelection;
         }
 
-        if (!settings.IsUpgradeStorageStepCompleted && _localFeatureFlags.UpgradeStorageOnboardingStepEnabled)
+        if (!settings.IsUpgradeStorageStepCompleted && _config.UpgradeStorageStepEnabled)
         {
             return OnboardingStep.UpgradeStorage;
         }

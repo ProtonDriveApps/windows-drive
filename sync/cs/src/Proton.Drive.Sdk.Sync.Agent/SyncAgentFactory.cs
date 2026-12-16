@@ -4,7 +4,6 @@ using Proton.Drive.Sdk.Sync.Adapter;
 using Proton.Drive.Sdk.Sync.Agent.FileSystem.Local;
 using Proton.Drive.Sdk.Sync.Agent.FileSystem.Remote;
 using Proton.Drive.Sdk.Sync.Agent.Health;
-using Proton.Drive.Sdk.Sync.Agent.Health.FileConsistency;
 using Proton.Drive.Sdk.Sync.Agent.Mapping;
 using Proton.Drive.Sdk.Sync.Agent.Settings;
 using Proton.Drive.Sdk.Sync.DataAccess;
@@ -50,7 +49,6 @@ internal sealed class SyncAgentFactory
     private readonly ILocalEventLogClientFactory _localUndecoratedEventLogClientFactory;
     private readonly IRootDeletionHandler _syncRootDeletionHandler;
     private readonly ISyncFolderStructureProtector _folderStructureProtector;
-    private readonly IFileConsistencyGuardFactory _fileConsistencyGuardFactory;
     private readonly IScheduler _scheduler;
     private readonly IClock _clock;
     private readonly ILoggerFactory _loggerFactory;
@@ -69,7 +67,6 @@ internal sealed class SyncAgentFactory
         ILocalEventLogClientFactory localUndecoratedEventLogClientFactory,
         IRootDeletionHandler syncRootDeletionHandler,
         ISyncFolderStructureProtector folderStructureProtector,
-        IFileConsistencyGuardFactory fileConsistencyGuardFactory,
         IScheduler scheduler,
         IClock clock,
         ILoggerFactory loggerFactory,
@@ -87,7 +84,6 @@ internal sealed class SyncAgentFactory
         _localUndecoratedEventLogClientFactory = localUndecoratedEventLogClientFactory;
         _syncRootDeletionHandler = syncRootDeletionHandler;
         _folderStructureProtector = folderStructureProtector;
-        _fileConsistencyGuardFactory = fileConsistencyGuardFactory;
         _scheduler = scheduler;
         _clock = clock;
         _loggerFactory = loggerFactory;
@@ -97,7 +93,7 @@ internal sealed class SyncAgentFactory
         _errorReporting = errorReporting;
     }
 
-    public async Task<SyncAgent> GetSyncAgentAsync(IReadOnlyCollection<RemoteToLocalMapping> mappings, CancellationToken cancellationToken = default)
+    public SyncAgent GetSyncAgent(IReadOnlyCollection<RemoteToLocalMapping> mappings)
     {
         mappings = mappings.Where(m => SupportedMappingTypes.Contains(m.Type)).ToArray().AsReadOnly();
 
@@ -120,9 +116,7 @@ internal sealed class SyncAgentFactory
         var localAdapterDatabase = new LocalAdapterDatabase(new DatabaseConfig(Path.Combine(_appConfig.AppDataPath, "LocalAdapter.sqlite")));
         var syncEngineDatabase = new SyncEngineDatabase(new DatabaseConfig(Path.Combine(_appConfig.AppDataPath, "SyncEngine.sqlite")));
 
-        var remoteEventLogClient = await _remoteEventLogClientFactory
-            .GetClientAsync(mappings, remoteAdapterDatabase.PropertyRepository, cancellationToken)
-            .ConfigureAwait(false);
+        var remoteEventLogClient = _remoteEventLogClientFactory.GetClient(mappings, remoteAdapterDatabase.PropertyRepository);
 
         var remoteFileSystemClient = _remoteFileSystemClientFactory.GetClient(mappings);
 
@@ -230,16 +224,6 @@ internal sealed class SyncAgentFactory
             syncEngineDatabase,
             _loggerFactory);
 
-        var fileConsistencyGuard = _fileConsistencyGuardFactory.Create(
-            mappings,
-            localAdapter,
-            remoteAdapter,
-            localAdapter.SyncScheduler,
-            localAdapterDatabase,
-            remoteAdapter.SyncScheduler,
-            remoteAdapterDatabase,
-            remoteAdapter);
-
         return new SyncAgent(
             remoteAdapter,
             localAdapter,
@@ -248,7 +232,6 @@ internal sealed class SyncAgentFactory
             localAdapterDatabase,
             syncEngineDatabase,
             stateConsistencyGuard,
-            fileConsistencyGuard,
             _scheduler,
             _clock,
             _errorCounter,

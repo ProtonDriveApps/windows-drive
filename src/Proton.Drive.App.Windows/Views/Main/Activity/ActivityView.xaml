@@ -74,14 +74,14 @@
             <DataTemplate
                 x:Key="FailedActivityItemActionsCellTemplate"
                 DataType="activity:SyncActivityItemViewModel">
-                <Grid>
+                <Grid Visibility="{Binding ErrorCode, Converter={x:Static converters:ObjectEqualityToVisibilityConverter.NotEqualIsCollapsed}, ConverterParameter={x:Static fileSystem:FileSystemErrorCode.InvalidName}}">
                     <Button
                         Content="{loc:Resource Main_Activity_Button_Rename}"
                         CommandParameter="{Binding .}"
                         Command="{Binding DataContext.FixItemNameCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=activity:ActivityView}}"
                         Style="{StaticResource FramedButtonStyle}"
                         ToolTip="{loc:Resource Main_Activity_Button_Rename_Tooltip}"
-                        Visibility="{Binding ErrorCode, Converter={x:Static converters:ObjectEqualityToVisibilityConverter.NotEqualIsCollapsed}, ConverterParameter={x:Static fileSystem:FileSystemErrorCode.InvalidName}}" />
+                        Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={x:Static converters:BooleanToVisibilityConverter.FalseIsCollapsed}}" />
                 </Grid>
             </DataTemplate>
 

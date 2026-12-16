@@ -58,6 +58,9 @@ internal sealed class SessionWorkflowViewModel : ObservableObject, ISessionState
             ClearPasswords();
         }
 
+        var previousStepViewModel = CurrentStepViewModel;
+        var wasConnecting = IsConnecting;
+
         IsConnecting = value.SigningInStatus == SigningInStatus.Authenticating;
 
         if (value.Status is SessionStatus.Ending)
@@ -66,20 +69,44 @@ internal sealed class SessionWorkflowViewModel : ObservableObject, ISessionState
             return;
         }
 
-        if (value.Status is not SessionStatus.SigningIn)
+        if (value.Status is not (SessionStatus.SigningIn or SessionStatus.SignedOut))
         {
             return;
         }
 
         _secondFactorInputViewModel.HandleSessionStateChange(value);
 
-        CurrentStepViewModel = value.SigningInStatus switch
+        // The signed-out user is offered to sign in. That state carries the reason the session has ended, if any
+        CurrentStepViewModel = value switch
         {
-            SigningInStatus.WaitingForAuthenticationPassword => _credentialInputViewModel,
-            SigningInStatus.WaitingForSecondFactorAuthentication => _secondFactorInputViewModel,
-            SigningInStatus.WaitingForDataPassword => _dataPasswordInputViewModel,
+            { Status: SessionStatus.SignedOut } => _credentialInputViewModel,
+            { SigningInStatus: SigningInStatus.WaitingForSignIn } => _credentialInputViewModel,
+            { SigningInStatus: SigningInStatus.WaitingForSecondFactorAuthentication } => _secondFactorInputViewModel,
+            { SigningInStatus: SigningInStatus.WaitingForDataPassword } => _dataPasswordInputViewModel,
+
+            // The app does not start web sign-in, so it has no step that shows the sign-in URL. The credentials step is not shown either,
+            // as the sync agent ignores the login password while waiting for web sign-in. Closing the window cancels signing in.
+            { SigningInStatus: SigningInStatus.WaitingForWebSignIn } => CurrentStepViewModel,
+
             _ => CurrentStepViewModel,
         };
+
+        var stepChanged = CurrentStepViewModel != previousStepViewModel;
+
+        // Going back to the credentials step starts a new attempt, so its empty password box is not reported as missing
+        if (stepChanged && CurrentStepViewModel == _credentialInputViewModel)
+        {
+            _credentialInputViewModel.FirstLoginAttempt = false;
+        }
+
+        // The step's view is recreated when the step is shown again, and its password box starts empty.
+        // The password is cleared before setting the response, so that the response's error is shown instead of the empty password error.
+        if (!IsConnecting &&
+            (wasConnecting || stepChanged) &&
+            CurrentStepViewModel is SessionWorkflowStepWithPasswordViewModel stepWithPassword)
+        {
+            stepWithPassword.Password = null;
+        }
 
         CurrentStepViewModel.LastResponse = value.Response;
     }

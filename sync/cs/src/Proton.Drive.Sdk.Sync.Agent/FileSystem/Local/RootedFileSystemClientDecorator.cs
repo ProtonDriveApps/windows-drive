@@ -97,9 +97,6 @@ internal class RootedFileSystemClientDecorator : FileSystemClientDecoratorBase<l
     public override Task DeletePermanentlyAsync(NodeInfo<long> info, CancellationToken cancellationToken)
         => base.DeletePermanentlyAsync(ToAbsolute(info), cancellationToken);
 
-    public override Task DeleteRevisionAsync(NodeInfo<long> info, CancellationToken cancellationToken)
-        => base.DeleteRevisionAsync(ToAbsolute(info), cancellationToken);
-
     public override void SetInSyncState(NodeInfo<long> info)
         => base.SetInSyncState(ToAbsolute(info));
 

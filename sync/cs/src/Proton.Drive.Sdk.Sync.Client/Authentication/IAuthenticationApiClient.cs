@@ -22,10 +22,8 @@ internal interface IAuthenticationApiClient
     Task<ScopesResponse> LoginAsync(MultiFactorAuthenticationRequest data, CancellationToken cancellationToken);
 
     [Delete("/v4")]
-    Task<ApiResponse> LogoutAsync(
-        [Header("x-pm-uid")] string sessionId,
-        [Authorize] string accessToken,
-        CancellationToken cancellationToken);
+    [BearerAuthorizationHeader]
+    Task<ApiResponse> EndSessionAsync(CancellationToken cancellationToken);
 
     [Post("/v4/refresh")]
     Task<RefreshSessionResponse> RefreshSessionAsync(

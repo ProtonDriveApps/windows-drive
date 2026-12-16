@@ -170,7 +170,7 @@ internal sealed class AccountRootFolderSelectionStepViewModel : OnboardingStepVi
 
     private void TrySetUpDefaultLocalFolderPath()
     {
-        if (_sessionState.Status is SessionStatus.Ending or SessionStatus.NotStarted or SessionStatus.SigningIn or SessionStatus.Starting)
+        if (_sessionState.Status is SessionStatus.None or SessionStatus.SignedOut or SessionStatus.Starting or SessionStatus.SigningIn or SessionStatus.Ending)
         {
             LocalFolderPath = default;
 

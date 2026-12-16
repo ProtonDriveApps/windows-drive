@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Fișierul sau folderul s-a modificat.</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Fișierul are mai multe legături web fizice și nu poate fi sincronizat. Mutați-l din folderul Proton Drive sau eliminați legăturile web suplimentare.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Verificarea datelor a eșuat.</value>
   </data>
@@ -1518,7 +1521,10 @@ Conținutul fișierelor va fi descărcat numai la cerere.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Conectare eșuată. Verificați conexiunea la internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Deconectat</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Deconectat</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

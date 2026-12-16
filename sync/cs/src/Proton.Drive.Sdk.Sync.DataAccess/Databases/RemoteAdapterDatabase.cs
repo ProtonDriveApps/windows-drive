@@ -55,5 +55,10 @@ public sealed class RemoteAdapterDatabase : AdapterDatabase
 
         // Dropping old index used before adding VolumeId column
         connection.Execute("DROP INDEX IF EXISTS AdapterTree_Idx_AltId");
+
+        // Remote events are not retrieved per share any more. Their saved anchor IDs are deleted, because an earlier
+        // version would otherwise use them after a rollback in place of the newer anchor IDs of remote events retrieved per volume.
+        // GLOB is used instead of LIKE, because it is case-sensitive.
+        connection.Execute("DELETE FROM Properties WHERE Key GLOB 'LatestEventId-*'");
     }
 }

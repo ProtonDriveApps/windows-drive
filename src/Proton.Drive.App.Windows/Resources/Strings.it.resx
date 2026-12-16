@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Il file o la cartella sono divergenti</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Il file presenta più di un collegamento fisico e non può essere sincronizzato. Spostalo fuori dalla cartella di Proton Drive oppure rimuovi i collegamenti aggiuntivi.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>La verifica dei dati non è riuscita</value>
   </data>
@@ -1520,7 +1523,10 @@ I contenuti dei file verranno scaricati sono se necessari.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Accesso non riuscito. Prova a controllare la tua connessione Internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Disconnesso</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Disconnesso</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

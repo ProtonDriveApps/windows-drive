@@ -92,11 +92,6 @@ internal sealed class VirtualFileRootFileSystemClientDecorator : FileSystemClien
         throw GetException();
     }
 
-    public override Task DeleteRevisionAsync(NodeInfo<long> info, CancellationToken cancellationToken)
-    {
-        throw GetException();
-    }
-
     public override void SetInSyncState(NodeInfo<long> info)
     {
         ValidateFile(info);

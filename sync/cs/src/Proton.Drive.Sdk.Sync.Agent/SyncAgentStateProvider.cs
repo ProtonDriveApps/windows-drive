@@ -95,7 +95,8 @@ internal sealed class SyncAgentStateProvider : ISessionStateAware, IAccountState
     {
         return _sessionState.Status switch
         {
-            SessionStatus.NotStarted => SyncAgentStatus.SignedOut,
+            SessionStatus.None => SyncAgentStatus.SignedOut,
+            SessionStatus.SignedOut => SyncAgentStatus.SignedOut,
             SessionStatus.Starting => SyncAgentStatus.SigningIn,
             SessionStatus.SigningIn => SyncAgentStatus.SigningIn,
             SessionStatus.Started => _isOffline switch

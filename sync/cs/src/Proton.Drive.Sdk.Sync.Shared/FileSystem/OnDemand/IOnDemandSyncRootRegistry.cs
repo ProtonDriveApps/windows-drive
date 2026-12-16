@@ -28,4 +28,12 @@ public interface IOnDemandSyncRootRegistry
     /// </summary>
     /// <returns>True if succeeded; False otherwise.</returns>
     bool TryUnregisterAll();
+
+    /// <summary>
+    /// Adds or removes the thumbnail provider registration on a valid on-demand sync root so that it matches the feature flags,
+    /// without registering the sync root again
+    /// </summary>
+    /// <param name="root">Sync root and shell folder information</param>
+    /// <returns>True if succeeded; False otherwise.</returns>
+    bool TryUpdateThumbnailProviderRegistration(OnDemandSyncRootInfo root);
 }

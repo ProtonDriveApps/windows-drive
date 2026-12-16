@@ -118,6 +118,8 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        info.ThrowIfNameIsInvalid();
+
         var file = OpenFile(
             info,
             FileMode.Open,
@@ -175,6 +177,8 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
+
         info.ThrowIfNameIsInvalid();
 
         using var parentDirectory = OpenAndCheckParentDirectory(info);
@@ -221,7 +225,6 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
 
             tempInfo = file.ToNodeInfo(parentDirectory.ObjectId, refresh: false).WithPath(tempInfo.Path);
             var finalInfo = info.Copy().WithParentId(parentDirectory.ObjectId);
-            var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
 
             return new ClassicRevisionCreationProcess(
                 file,
@@ -254,6 +257,8 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
         Ensure.NotNullOrEmpty(info.Path, nameof(info), nameof(info.Path));
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
 
         // Archive attribute indicates the file should be backed up before overwriting. It's not used here.
         info = info.Copy().WithAttributes(info.Attributes & ~FileAttributes.Archive);
@@ -289,8 +294,6 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
             cancellationToken.ThrowIfCancellationRequested();
 
             var fileInfo = file.ToNodeInfo(parentId: 0, refresh: false).WithSize(0).WithPath(file.FullPath);
-
-            var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
 
             return new ClassicRevisionCreationProcess(
                 file,
@@ -350,11 +353,6 @@ internal sealed class ClassicFileSystemClient : FileSystemClientBase, IFileSyste
     }
 
     public Task MoveAsync(IReadOnlyList<NodeInfo<long>> sourceNodes, NodeInfo<long> destinationInfo, CancellationToken cancellationToken)
-    {
-        throw new NotSupportedException();
-    }
-
-    public Task DeleteRevisionAsync(NodeInfo<long> info, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
     }

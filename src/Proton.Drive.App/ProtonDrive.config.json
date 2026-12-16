@@ -59,8 +59,7 @@
     },
     "MaxNumberOfConcurrentFileTransfers": 4,
     "MaxNumberOfSyncedSharedWithMeItems": 20,
-    "FileConsistencyGuardRetryInterval": "00:30:00",
-    "FileConsistencyGuardNotApplicableSince": "2026-01-11Z",
+    "ThumbnailRetrievalTimeout": "00:00:05",
     "Urls": {
         "WebClient": "https://drive.proton.me",
         "AppDownloadPage": "https://proton.me/drive/download",
@@ -113,8 +112,8 @@
             "SendReport": true
         }
     },
-    "FeatureManagement": {
-        "UpgradeStorageOnboardingStepEnabled": true
+    "Onboarding": {
+        "UpgradeStorageStepEnabled": true
     },
     "Serilog": {
         "Using": [ "Serilog.Sinks.Async", "Serilog.Sinks.File" ],

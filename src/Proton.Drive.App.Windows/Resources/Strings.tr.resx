@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Dosya veya klasör değiştirilmiş</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Dosyanın birden fazla sabit bağlantısı var ve eşitlenemiyor. Dosyayı Proton Drive klasöründen başka bir yere taşıyın veya fazlalık bağlantıları silin.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Veriler doğrulanamadı</value>
   </data>
@@ -1518,7 +1521,10 @@ Dosyaların içeriği yalnızca istek yapıldığında indirilir.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Oturum açılamadı. İnternet bağlantınızı denetleyin.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Oturum kapatıldı</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Oturum kapatıldı</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

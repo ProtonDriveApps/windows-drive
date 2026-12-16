@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -10,8 +11,6 @@ namespace Proton.Drive.App.Windows.InterProcessCommunication;
 
 internal sealed partial class NamedPipeBasedIpcServer : IStartableService, IStoppableService
 {
-    public const string PipeName = "ProtonDrive";
-
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -30,6 +29,16 @@ internal sealed partial class NamedPipeBasedIpcServer : IStartableService, IStop
         _messageHandlers = new Lazy<Dictionary<string, IIpcMessageHandler>>(() => messageHandlers.Value.ToDictionary(x => x.MessageType));
         _logger = logger;
     }
+
+    /// <summary>
+    /// Name of the pipe the app of the current Windows session listens on.
+    /// </summary>
+    /// <remarks>
+    /// Pipe names are shared by all Windows sessions, while the app runs once per session.
+    /// Without the session ID, the app of the user who started it first would own the pipe,
+    /// and the app of another user signed in to the same computer could not use it.
+    /// </remarks>
+    public static string PipeName { get; } = GetPipeName();
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -62,6 +71,13 @@ internal sealed partial class NamedPipeBasedIpcServer : IStartableService, IStop
         }
 
         _listeningTask = null;
+    }
+
+    private static string GetPipeName()
+    {
+        using var process = Process.GetCurrentProcess();
+
+        return $"ProtonDrive-{process.SessionId}";
     }
 
     private async Task RunAsync(CancellationToken cancellationToken)

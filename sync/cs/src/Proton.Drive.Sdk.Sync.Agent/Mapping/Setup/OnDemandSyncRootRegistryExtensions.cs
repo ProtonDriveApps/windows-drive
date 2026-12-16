@@ -22,6 +22,11 @@ internal static class OnDemandSyncRootRegistryExtensions
 
         var (verdict, conflictingProviderName) = await syncRootRegistry.VerifyAsync(root).ConfigureAwait(false);
 
+        if (verdict is OnDemandSyncRootVerificationVerdict.Valid)
+        {
+            syncRootRegistry.TryUpdateThumbnailProviderRegistration(root);
+        }
+
         // If the mapping status is Complete, then the on-demand sync root should already be registered.
         // Registering the same sync root on top of existing registration works, it updates the characteristics of the root, if any have changed.
         // We care about the unexpected un-registration of previously registered on-demand sync root, because if we register it again,

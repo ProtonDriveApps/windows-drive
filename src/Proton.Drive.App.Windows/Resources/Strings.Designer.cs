@@ -763,6 +763,15 @@ namespace Proton.Drive.App.Windows.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links..
+        /// </summary>
+        internal static string FileSystemErrorCode_Value_IncompatibleHardLinks {
+            get {
+                return ResourceManager.GetString("FileSystemErrorCode_Value_IncompatibleHardLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Verification of data failed.
         /// </summary>
         internal static string FileSystemErrorCode_Value_IntegrityFailure {
@@ -4041,9 +4050,18 @@ namespace Proton.Drive.App.Windows.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Signed out.
         /// </summary>
-        internal static string SessionStatus_Value_NotStarted {
+        internal static string SessionStatus_Value_None {
             get {
-                return ResourceManager.GetString("SessionStatus_Value_NotStarted", resourceCulture);
+                return ResourceManager.GetString("SessionStatus_Value_None", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Signed out.
+        /// </summary>
+        internal static string SessionStatus_Value_SignedOut {
+            get {
+                return ResourceManager.GetString("SessionStatus_Value_SignedOut", resourceCulture);
             }
         }
         

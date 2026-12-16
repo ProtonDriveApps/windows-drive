@@ -227,7 +227,8 @@ internal sealed class MainViewModel
     {
         return _sessionState.Status switch
         {
-            SessionStatus.NotStarted => AccountDisplayStatus.SignedOut,
+            SessionStatus.None => AccountDisplayStatus.SignedOut,
+            SessionStatus.SignedOut => AccountDisplayStatus.SignedOut,
             SessionStatus.Starting => AccountDisplayStatus.SigningIn,
             SessionStatus.SigningIn => AccountDisplayStatus.SigningIn,
             SessionStatus.Started => _accountState.Status switch
@@ -248,7 +249,8 @@ internal sealed class MainViewModel
     {
         return _sessionState.Status switch
         {
-            SessionStatus.NotStarted => IconStatus.None,
+            SessionStatus.None => IconStatus.None,
+            SessionStatus.SignedOut => IconStatus.None,
             SessionStatus.Starting => IconStatus.None,
             SessionStatus.SigningIn => IconStatus.None,
             SessionStatus.Started => _accountState.Status switch

@@ -264,19 +264,38 @@ internal sealed class SdkFileSystemClient : RemoteFileSystemClientBase, IFileSys
         throw new NotSupportedException("SDK client implementation is not yet available");
     }
 
-    public Task DeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
+    public async Task DeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
-        throw new NotSupportedException("SDK client implementation is not yet available");
+        var remoteNode = await GetRemoteNodeToDeleteAsync(info, cancellationToken).ConfigureAwait(false);
+
+        if (!NodeUid.TryParse($"{_volumeId}~{remoteNode.Id}", out var nodeUid))
+        {
+            throw new FileSystemClientException("Invalid node UID", FileSystemErrorCode.Unknown);
+        }
+
+        try
+        {
+            var nodeResult = await _sdkClient.TrashNodesAsync([nodeUid.Value], cancellationToken)
+                .Where(x => x.NodeUid == nodeUid.Value)
+                .Select(x => (NodeActionResult?)x)
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false)
+                ?? throw new FileSystemClientException<string>("Trashing returned no result for the node", FileSystemErrorCode.Unknown, remoteNode.Id);
+
+            if (nodeResult.Result.TryGetError(out var error))
+            {
+                throw error;
+            }
+        }
+        catch (Exception ex) when (ExceptionMapping.TryMapSdkClientException(ex, remoteNode.Id, includeObjectId: true, out var mappedException))
+        {
+            throw mappedException;
+        }
     }
 
     public Task DeletePermanentlyAsync(NodeInfo<string> info, CancellationToken cancellationToken)
     {
         throw new NotSupportedException("SDK client implementation is not yet available");
-    }
-
-    public Task DeleteRevisionAsync(NodeInfo<string> info, CancellationToken cancellationToken)
-    {
-        throw new NotSupportedException();
     }
 
     public void SetInSyncState(NodeInfo<string> info)

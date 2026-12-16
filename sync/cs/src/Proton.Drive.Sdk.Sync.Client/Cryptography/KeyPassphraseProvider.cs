@@ -5,8 +5,14 @@ using Proton.Drive.Shared.Repository;
 
 namespace Proton.Drive.Sdk.Sync.Client.Cryptography;
 
-internal class KeyPassphraseProvider : IKeyPassphraseProvider
+internal sealed class KeyPassphraseProvider : IKeyPassphraseProvider
 {
+    /// <summary>
+    /// Key ID under which a passphrase for all keys is stored. Not a real key ID:
+    /// <see cref="AddressKeyProvider"/> tries every stored passphrase when none is mapped to the key being unlocked.
+    /// </summary>
+    internal const string AllKeysPassphraseKeyId = "*";
+
     private readonly IKeyApiClient _keyApiClient;
     private readonly ICryptographyService _cryptographyService;
     private readonly IProtectedRepository<KeyPassphrases> _repository;
@@ -56,6 +62,12 @@ internal class KeyPassphraseProvider : IKeyPassphraseProvider
             .ToImmutableDictionary(
                 keySalt => keySalt.KeyId,
                 keySalt => _cryptographyService.DeriveSecretFromPassword(password, Convert.FromBase64String(keySalt.Value!)));
+    }
+
+    public void SetPassphraseForAllKeys(ReadOnlyMemory<byte> passphrase)
+    {
+        // Copied, as the caller may zero its buffer
+        Passphrases = ImmutableDictionary<string, ReadOnlyMemory<byte>>.Empty.Add(AllKeysPassphraseKeyId, passphrase.ToArray());
     }
 
     public void ClearPassphrases()

@@ -16,13 +16,11 @@ namespace Proton.Drive.Sdk.Sync.Agent.FileSystem.Remote;
 
 internal sealed class RemoteDecoratedEventLogClientFactory
 {
-    public const string ShareEventAnchorIdPrefix = "LatestEventId-";
-    public const string VolumeEventAnchorIdPrefix = "VolumeEventAnchorId-";
+    private const string VolumeEventAnchorIdPrefix = "VolumeEventAnchorId-";
 
     private readonly DriveApiConfig _driveConfig;
     private readonly IRemoteEventLogClientFactory _undecoratedClientFactory;
     private readonly RemoteRootMapForDeletionDetectionFactory _rootMapForDeletionDetectionFactory;
-    private readonly ISwitchingToVolumeEventsHandler _switchingToVolumeEventsHandler;
     private readonly IRootDeletionHandler _rootDeletionHandler;
     private readonly IRemoteDeviceEventsAware _remoteDeviceEventsAware;
     private readonly ILoggerFactory _loggerFactory;
@@ -31,7 +29,6 @@ internal sealed class RemoteDecoratedEventLogClientFactory
         DriveApiConfig driveConfig,
         IRemoteEventLogClientFactory undecoratedClientFactory,
         RemoteRootMapForDeletionDetectionFactory rootMapForDeletionDetectionFactory,
-        ISwitchingToVolumeEventsHandler switchingToVolumeEventsHandler,
         IRootDeletionHandler rootDeletionHandler,
         IRemoteDeviceEventsAware remoteDeviceEventsAware,
         ILoggerFactory loggerFactory)
@@ -39,7 +36,6 @@ internal sealed class RemoteDecoratedEventLogClientFactory
         _driveConfig = driveConfig;
         _undecoratedClientFactory = undecoratedClientFactory;
         _rootMapForDeletionDetectionFactory = rootMapForDeletionDetectionFactory;
-        _switchingToVolumeEventsHandler = switchingToVolumeEventsHandler;
         _rootDeletionHandler = rootDeletionHandler;
         _remoteDeviceEventsAware = remoteDeviceEventsAware;
         _loggerFactory = loggerFactory;
@@ -51,16 +47,9 @@ internal sealed class RemoteDecoratedEventLogClientFactory
         Foreign,
     }
 
-    public async Task<IEventLogClient<string>> GetClientAsync(
-        IReadOnlyCollection<RemoteToLocalMapping> mappings,
-        IPropertyRepository propertyRepository,
-        CancellationToken cancellationToken)
+    public IEventLogClient<string> GetClient(IReadOnlyCollection<RemoteToLocalMapping> mappings, IPropertyRepository propertyRepository)
     {
-        var isVolumeBased = await _switchingToVolumeEventsHandler.TrySwitchAsync(mappings, cancellationToken).ConfigureAwait(false);
-
-        var clientMap = (isVolumeBased
-            ? GetEventScopeToClientMapForOwnVolumeEvents(mappings, propertyRepository)
-            : GetEventScopeToClientMapForOwnShareEvents(mappings, propertyRepository))
+        var clientMap = GetEventScopeToClientMapForOwnVolumeEvents(mappings, propertyRepository)
             .Concat(GetEventScopeToClientMapForForeignVolumeEvents(mappings, propertyRepository));
 
         var (volumeId, nodeIdToRootMap) = _rootMapForDeletionDetectionFactory.Create(mappings);
@@ -143,24 +132,6 @@ internal sealed class RemoteDecoratedEventLogClientFactory
         return mapForFolders.Union(mapForFiles);
     }
 
-    private IEnumerable<(string EventScope, int VolumeId, IEventLogClient<string> Client)> GetEventScopeToClientMapForOwnShareEvents(
-        IEnumerable<RemoteToLocalMapping> mappings,
-        IPropertyRepository propertyRepository)
-    {
-        // A remote event log client is created per remote share.
-        // Each remote share belongs to a different event scope.
-        // Unsuccessfully set up mappings are excluded.
-        return mappings
-            .Where(m => m is { HasSetupSucceeded: true, Type: MappingType.CloudFiles or MappingType.HostDeviceFolder or MappingType.ForeignDevice })
-            .Select(m => (m.Remote.InternalVolumeId, ShareId: m.Remote.ShareId ?? string.Empty))
-            .Distinct()
-            .Where(x => x.ShareId != string.Empty)
-            .Select(x => (
-                EventScope: x.ShareId,
-                VolumeId: x.InternalVolumeId,
-                Client: CreateClientForShare(x.InternalVolumeId, x.ShareId, propertyRepository)));
-    }
-
     private IEventLogClient<string> CreateClientForOwnVolume(
         int internalVolumeId,
         string remoteVolumeId,
@@ -236,17 +207,6 @@ internal sealed class RemoteDecoratedEventLogClientFactory
             client);
     }
 
-    private IEventLogClient<string> CreateClientForShare(int internalVolumeId, string shareId, IPropertyRepository propertyRepository)
-    {
-        var undecoratedClient = CreateUndecoratedClientForShare(shareId, propertyRepository);
-
-        return new LoggingEventLogClientDecorator<string>(
-            _loggerFactory.CreateLogger<LoggingEventLogClientDecorator<string>>(),
-            internalVolumeId,
-            shareId,
-            undecoratedClient);
-    }
-
     private IEventLogClient<string> CreateUndecoratedClientForVolume(VolumeType volumeType, string remoteVolumeId, IPropertyRepository propertyRepository)
     {
         var anchorIdRepository = new CachingRepository<string>(new NamedProperty<string>(VolumeEventAnchorIdPrefix + remoteVolumeId, propertyRepository));
@@ -259,14 +219,5 @@ internal sealed class RemoteDecoratedEventLogClientFactory
         };
 
         return _undecoratedClientFactory.CreateClientForVolume(remoteVolumeId, anchorIdRepository, eventsPollingInterval);
-    }
-
-    private IEventLogClient<string> CreateUndecoratedClientForShare(string shareId, IPropertyRepository propertyRepository)
-    {
-        var anchorIdRepository = new CachingRepository<string>(new NamedProperty<string>(ShareEventAnchorIdPrefix + shareId, propertyRepository));
-
-        var eventsPollingInterval = _driveConfig.EventsPollingInterval.RandomizedWithDeviation(0.2);
-
-        return _undecoratedClientFactory.CreateClientForShare(shareId, anchorIdRepository, eventsPollingInterval);
     }
 }

@@ -18,7 +18,6 @@ internal sealed class RemoteFileSystemClientFactory : IRemoteFileSystemClientFac
     private readonly IRemoteNodeService _remoteNodeService;
     private readonly ILinkApiClient _linkApiClient;
     private readonly IFolderApiClient _folderApiClient;
-    private readonly IFileApiClient _fileApiClient;
     private readonly IPhotoApiClient _photoApiClient;
     private readonly ISdkClientFactory _sdkClientFactory;
     private readonly ICryptographyService _cryptographyService;
@@ -33,7 +32,6 @@ internal sealed class RemoteFileSystemClientFactory : IRemoteFileSystemClientFac
         IRemoteNodeService remoteNodeService,
         ILinkApiClient linkApiClient,
         IFolderApiClient folderApiClient,
-        IFileApiClient fileApiClient,
         IPhotoApiClient photoApiClient,
         ISdkClientFactory sdkClientFactory,
         ICryptographyService cryptographyService,
@@ -46,7 +44,6 @@ internal sealed class RemoteFileSystemClientFactory : IRemoteFileSystemClientFac
         _remoteNodeService = remoteNodeService;
         _linkApiClient = linkApiClient;
         _folderApiClient = folderApiClient;
-        _fileApiClient = fileApiClient;
         _photoApiClient = photoApiClient;
         _sdkClientFactory = sdkClientFactory;
         _cryptographyService = cryptographyService;
@@ -77,7 +74,6 @@ internal sealed class RemoteFileSystemClientFactory : IRemoteFileSystemClientFac
             _remoteNodeService,
             _linkApiClient,
             _folderApiClient,
-            _fileApiClient,
             _photoApiClient,
             _cryptographyService,
             _loggerFactory);

@@ -156,8 +156,8 @@ public class TreeNodeRepository<T> : ITreeNodeRepository<T, long>
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode == 19 && ex.SqliteExtendedErrorCode == 787)
         {
-            // Foreign key constraint failed
-            throw new TreeException($"Cannot delete tree Node Id={node.Id} that has children", ex);
+            // Foreign key constraint failed: the node is referenced by child nodes or by rows in other tables
+            throw new TreeException($"Cannot delete tree Node Id={node.Id} that is still referenced", ex);
         }
     }
 

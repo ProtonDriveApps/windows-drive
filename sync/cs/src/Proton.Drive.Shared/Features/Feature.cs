@@ -16,13 +16,24 @@ public enum Feature
     DriveUploadVerificationDisabled,
     DriveWindowsBulkDeletionSquashingDisabled,
     DriveWindowsDeviceEventHandlingDisabled,
+
+    // Not used any more. Kept so that the feature flags cached by earlier versions still load, until these flags are retired.
+    [Obsolete]
     DriveWindowsFileConsistencyGuard,
+    [Obsolete]
     DriveWindowsFileConsistencyGuardDownloadWave1,
+    [Obsolete]
     DriveWindowsFileConsistencyGuardDownloadWave2,
+    [Obsolete]
     DriveWindowsFileConsistencyGuardSanitization,
+    [Obsolete]
     DriveWindowsForceMigrationToVolumeEvents,
+
     DriveWindowsOffers,
     DriveWindowsOffersSystemNotificationPopup,
+    DriveWindowsPlaceholderThumbnails,
+    DriveWindowsPlaceholderThumbnailsDisabled,
+    DriveWindowsSdkMigrationPart1Disabled,
     DriveWindowsStorageOptimizationDisabled,
     DriveWindowsTwoPassUpdateDetectionDisabled,
 }

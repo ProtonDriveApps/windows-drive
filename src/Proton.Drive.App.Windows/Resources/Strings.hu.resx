@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>A fájl vagy a mappa eltért</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Az adat ellenőrzése sikertelen</value>
   </data>
@@ -1515,7 +1518,10 @@
   <data name="SessionStatus_Value_Failed">
     <value>A bejelentkezés sikertelen. Ellenőrizze az internetkapcsolatot.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Kijelentkezve</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Kijelentkezve</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

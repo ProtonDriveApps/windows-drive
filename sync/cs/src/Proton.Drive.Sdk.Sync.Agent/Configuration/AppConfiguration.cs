@@ -6,9 +6,10 @@ namespace Proton.Drive.Sdk.Sync.Agent.Configuration;
 public static class AppConfiguration
 {
     private const string DefaultConfigFileName = "ProtonDrive.config.json";
-    private const string CustomConfigFileName = "ProtonDrive.config.custom.json";
+    public const string CustomConfigFileName = "ProtonDrive.config.custom.json";
 
-    public static IHostBuilder AddAppConfiguration(this IHostBuilder builder)
+    /// <param name="appDataPath">The folder for the app's data. When null, it is the Proton Drive folder in the user's local application data.</param>
+    public static IHostBuilder AddAppConfiguration(this IHostBuilder builder, string? appDataPath = null)
     {
         return builder
             .UseContentRoot(AppContext.BaseDirectory)
@@ -18,7 +19,7 @@ public static class AppConfiguration
 
                 configuration
                     .AddJsonFile(DefaultConfigFileName, optional: false, reloadOnChange: false)
-                    .AddInMemoryCollection(new AppRuntimeConfigurationSource())
+                    .AddInMemoryCollection(new AppRuntimeConfigurationSource(appDataPath))
                     .AddJsonFile(CustomConfigFileName, optional: true, reloadOnChange: false);
             });
     }

@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Soubor nebo složka se neshodují</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Ověření dat selhalo</value>
   </data>
@@ -1520,8 +1523,11 @@ Obsah souborů bude stažen jen na vyžádání.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Přihlášení selhalo. Zkuste zkontrolovat připojení k internetu.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>Odhlášeno</value>
+  <data name="SessionStatus_Value_None">
+    <value>Signed out</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Signed out</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>Přihlašování...</value>

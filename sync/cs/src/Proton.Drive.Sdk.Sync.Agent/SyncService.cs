@@ -372,7 +372,7 @@ internal sealed class SyncService
         _logger.LogInformation("Starting synchronization");
         ServiceStatus = SyncServiceStatus.Starting;
 
-        var syncAgent = await CreateSyncAgentAsync(mappingsSetupState.Mappings, cancellationToken).ConfigureAwait(false);
+        var syncAgent = CreateSyncAgent(mappingsSetupState.Mappings);
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -584,9 +584,9 @@ internal sealed class SyncService
         _offlineService.ForceOnline();
     }
 
-    private async Task<SyncAgent> CreateSyncAgentAsync(IReadOnlyCollection<RemoteToLocalMapping> mappings, CancellationToken cancellationToken)
+    private SyncAgent CreateSyncAgent(IReadOnlyCollection<RemoteToLocalMapping> mappings)
     {
-        var syncAgent = await _syncAgentFactory.GetSyncAgentAsync(mappings, cancellationToken).ConfigureAwait(false);
+        var syncAgent = _syncAgentFactory.GetSyncAgent(mappings);
 
         syncAgent.AvailabilityChanged += OnSyncAgentAvailabilityChanged;
         syncAgent.StatusChanged += OnSyncAgentStatusChanged;

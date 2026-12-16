@@ -8,19 +8,7 @@ public class CancellationHandle
 
     public void Cancel()
     {
-        var newSource = new CancellationTokenSource();
-        while (true)
-        {
-            var source = _tokenSource;
-            var prevSource = Interlocked.CompareExchange(ref _tokenSource, newSource, source);
-            if (prevSource != source)
-            {
-                continue;
-            }
-
-            prevSource.Cancel();
-            prevSource.Dispose();
-            return;
-        }
+        // Not disposed: a concurrent Token read may still reach it, and once cancelled it holds nothing that needs disposing.
+        Interlocked.Exchange(ref _tokenSource, new CancellationTokenSource()).Cancel();
     }
 }

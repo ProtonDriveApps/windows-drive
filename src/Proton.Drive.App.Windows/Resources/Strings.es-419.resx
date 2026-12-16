@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Se modificó el archivo o la carpeta.</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>El archivo tiene más de un enlace físico y no se puede sincronizar. Muévalo fuera de la carpeta de Proton Drive o elimine los enlaces adicionales.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Error al verificar los datos</value>
   </data>
@@ -1520,7 +1523,10 @@ El contenido de los archivos se descargará solo cuando lo necesite.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Error al iniciar sesión. Compruebe la conexión a internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Sesión cerrada</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Sesión cerrada</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

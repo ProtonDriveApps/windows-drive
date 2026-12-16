@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>文件或文件夹不匹配</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>验证数据失败</value>
   </data>
@@ -1519,7 +1522,10 @@
   <data name="SessionStatus_Value_Failed">
     <value>登录失败。请尝试检查您的网络连接。</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>已登出</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>已登出</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

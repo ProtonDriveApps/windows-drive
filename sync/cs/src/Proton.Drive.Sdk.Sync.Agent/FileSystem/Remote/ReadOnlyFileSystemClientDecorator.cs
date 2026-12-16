@@ -54,11 +54,6 @@ internal sealed class ReadOnlyFileSystemClientDecorator : FileSystemClientDecora
         throw GetException();
     }
 
-    public override Task DeleteRevisionAsync(NodeInfo<string> info, CancellationToken cancellationToken)
-    {
-        throw GetException();
-    }
-
     private static FileSystemClientException GetException()
     {
         return new FileSystemClientException(string.Empty, FileSystemErrorCode.ReadOnlyRoot);

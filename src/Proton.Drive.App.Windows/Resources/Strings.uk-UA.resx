@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Невідповідність файлу або теки</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Файл має більше одного жорсткого посилання, тому його неможливо синхронізувати. Перемістіть його за межі теки Proton Drive або видаліть зайві посилання.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Не вдалося перевірити дані</value>
   </data>
@@ -1518,8 +1521,11 @@
   <data name="SessionStatus_Value_Failed">
     <value>Не вдалося ввійти. Спробуйте перевірити ваше з'єднання з мережею.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>Ви вийшли з облікового запису</value>
+  <data name="SessionStatus_Value_None">
+    <value>Вийшов з облікового запису</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Вийшов з облікового запису</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>Виконується вхід...</value>

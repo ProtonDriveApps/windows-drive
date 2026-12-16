@@ -9,9 +9,12 @@ using Proton.Drive.Sdk.Sync.Shared.Authentication;
 using Proton.Drive.Sdk.Sync.Shared.FileSystem.OnDemand;
 using Proton.Drive.Sdk.Sync.Shared.Shell;
 using Proton.Drive.Sdk.Sync.Windows.Shell;
+using Proton.Drive.Sdk.Sync.Windows.Shell.Thumbnails;
 using Proton.Drive.Shared.Configuration;
 using Proton.Drive.Shared.Extensions;
+using Proton.Drive.Shared.Features;
 using Proton.Drive.Shared.IO;
+using Proton.Drive.Shared.Reporting;
 using Vanara.PInvoke;
 using Windows.Security.Cryptography;
 using Windows.Storage;
@@ -19,7 +22,7 @@ using Windows.Storage.Provider;
 
 namespace Proton.Drive.Sdk.Sync.Windows.FileSystem.OnDemand;
 
-public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionStateAware
+public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionStateAware, IFeatureFlagsAware
 {
     private const StorageProviderHydrationPolicyModifier AllowFullRestartHydration = (StorageProviderHydrationPolicyModifier)0x0008;
     private const int AllowFullRestartHydrationMinPlatformVersionIntegrationNumber = 0x0300;
@@ -30,21 +33,32 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
     private const string DesktopNameSpaceKeyName = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace";
     private const string NamespaceClassIdValueName = "NamespaceCLSID";
     private const string UserSyncRootsKeyName = "UserSyncRoots";
+    private const string ThumbnailProviderValueName = "ThumbnailProvider";
     private const int SyncRootFlagShowSiblingsAsGroup = 1 << 9;
     private static readonly Guid ProviderId = Guid.Parse("{87C55815-A77B-4E44-A871-182F19499B54}");
     private static readonly IReadOnlyCollection<string> NonSupportedPaths = GetNonSupportedPaths();
 
     private readonly AppConfig _appConfig;
+    private readonly IErrorReporting _errorReporting;
     private readonly ILogger<CloudFilterSyncRootRegistry> _logger;
+
+    // Feature flag notifications and sync root registrations run on different threads. Without this lock, a sync root registered
+    // during a notification could keep the previous value, and nothing corrects it before the next flag change.
+    private readonly Lock _thumbnailProviderLock = new();
 
     private string? _userAccountId;
     private bool _platformVersionIsLogged;
+    private bool _thumbnailProviderIsEnabled;
+    private bool _platformUnavailabilityIsReported;
+    private StorageProviderHydrationPolicyModifier? _allowFullRestartHydrationFlag;
 
     public CloudFilterSyncRootRegistry(
         AppConfig appConfig,
+        IErrorReporting errorReporting,
         ILogger<CloudFilterSyncRootRegistry> logger)
     {
         _appConfig = appConfig;
+        _errorReporting = errorReporting;
         _logger = logger;
     }
 
@@ -102,6 +116,19 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
         return Task.FromResult(TryUnregisterSyncRoot(root));
     }
 
+    public bool TryUpdateThumbnailProviderRegistration(OnDemandSyncRootInfo root)
+    {
+        if (!TryGetRootId(root, out var rootId))
+        {
+            return false;
+        }
+
+        lock (_thumbnailProviderLock)
+        {
+            return TrySetThumbnailProvider(rootId);
+        }
+    }
+
     bool IOnDemandSyncRootRegistry.TryUnregisterAll()
     {
         return TryRemoveAllEntries(_logger);
@@ -110,6 +137,35 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
     void ISessionStateAware.OnSessionStateChanged(SessionState value)
     {
         _userAccountId = value.Status is SessionStatus.Started ? value.UserId : null;
+    }
+
+    void IFeatureFlagsAware.OnFeatureFlagsChanged(IReadOnlyDictionary<Feature, bool> features)
+    {
+        var isEnabled = IsThumbnailProviderEnabled(features);
+
+        lock (_thumbnailProviderLock)
+        {
+            _thumbnailProviderIsEnabled = isEnabled;
+
+            foreach (var rootId in GetCurrentUserRootIds())
+            {
+                TrySetThumbnailProvider(rootId);
+            }
+        }
+    }
+
+    internal static bool IsThumbnailProviderEnabled(IReadOnlyDictionary<Feature, bool> features)
+    {
+        return features[Feature.DriveWindowsPlaceholderThumbnails] && !features[Feature.DriveWindowsPlaceholderThumbnailsDisabled];
+    }
+
+    internal static IReadOnlyList<string> SelectRootIds(IEnumerable<string> keyNames, string rootIdPrefix)
+    {
+        // Registry key names are case-insensitive
+        return keyNames
+            .Where(name => name.StartsWith(rootIdPrefix, StringComparison.OrdinalIgnoreCase))
+            .ToList()
+            .AsReadOnly();
     }
 
     private static IReadOnlyCollection<string> GetNonSupportedPaths()
@@ -137,27 +193,64 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
 
     private static bool TryRemoveAllEntries(ILogger logger)
     {
+        if (!TryGetRootIds($"{ProviderName}!", logger, out var rootIds))
+        {
+            return false;
+        }
+
+        var succeeded = true;
+
         try
         {
-            using var syncRootManagerKey = Registry.LocalMachine.OpenSubKey(SyncRootManagerKeyName, writable: false)
-                ?? throw new InvalidOperationException($"Registry key '{SyncRootManagerKeyName}' not found");
-
-            var succeeded = true;
-
-            foreach (var rootId in syncRootManagerKey.GetSubKeyNames().Where(n => n.StartsWith($"{ProviderName}!")))
+            foreach (var rootId in rootIds)
             {
                 TryShowShellFolder(rootId, out _, logger);
 
                 succeeded &= TryUnregisterSyncRoot(rootId, logger);
             }
-
-            return succeeded;
         }
         catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or SecurityException or UnauthorizedAccessException)
         {
-            logger.LogWarning("Failed to read registry key {RegistryKeyName}: {ErrorMessage}", SyncRootManagerKeyName, ex.Message);
+            logger.LogWarning("Failed to unregister on-demand sync roots: {ErrorMessage}", ex.Message);
             return false;
         }
+
+        return succeeded;
+    }
+
+    private static bool TryGetRootIds(string rootIdPrefix, ILogger logger, [NotNullWhen(true)] out IReadOnlyList<string>? rootIds)
+    {
+        try
+        {
+            rootIds = GetRootIds(rootIdPrefix);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or SecurityException or UnauthorizedAccessException or IOException)
+        {
+            logger.LogWarning("Failed to read registry key {RegistryKeyName}: {ErrorMessage}", SyncRootManagerKeyName, ex.Message);
+            rootIds = null;
+            return false;
+        }
+    }
+
+    private static IReadOnlyList<string> GetRootIds(string rootIdPrefix)
+    {
+        using var syncRootManagerKey = Registry.LocalMachine.OpenSubKey(SyncRootManagerKeyName, writable: false)
+            ?? throw new InvalidOperationException($"Registry key '{SyncRootManagerKeyName}' not found");
+
+        return SelectRootIds(syncRootManagerKey.GetSubKeyNames(), rootIdPrefix);
+    }
+
+    internal static string GetRootIdPrefix(string userSid)
+    {
+        return $"{ProviderName}!{userSid}!";
+    }
+
+    private static string GetCurrentUserRootIdPrefix()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+
+        return GetRootIdPrefix(identity.User?.Value ?? string.Empty);
     }
 
     private static bool TryUnregisterSyncRoot(string rootId, ILogger logger)
@@ -271,22 +364,46 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
         return !string.IsNullOrEmpty(providerName) ? providerName : null;
     }
 
-    private static StorageProviderHydrationPolicyModifier GetAllowFullRestartHydrationFlag()
+    private bool TryGetAllowFullRestartHydrationFlag(string rootId, out StorageProviderHydrationPolicyModifier flag)
     {
-        var result = CldApi.CfGetPlatformInfo(out var platformVersion);
-        Marshal.ThrowExceptionForHR((int)result);
+        if (_allowFullRestartHydrationFlag is { } cachedFlag)
+        {
+            flag = cachedFlag;
+            return true;
+        }
 
-        // According to documentation, flag AllowFullRestartHydration is supported only if the Cloud Files platform IntegrationNumber is 0x500 or higher,
-        // thus not before Windows 11. But in fact, it is supported in earlier versions of the platform.
-        return platformVersion.IntegrationNumber >= AllowFullRestartHydrationMinPlatformVersionIntegrationNumber
-            ? AllowFullRestartHydration
-            : default;
+        try
+        {
+            var result = CldApi.CfGetPlatformInfo(out var platformVersion);
+            Marshal.ThrowExceptionForHR((int)result);
+
+            // According to documentation, flag AllowFullRestartHydration is supported only if the Cloud Files platform IntegrationNumber is 0x500 or higher,
+            // thus not before Windows 11. But in fact, it is supported in earlier versions of the platform.
+            flag = platformVersion.IntegrationNumber >= AllowFullRestartHydrationMinPlatformVersionIntegrationNumber
+                ? AllowFullRestartHydration
+                : default;
+
+            // Failures are not cached, so a later setup retry calls the platform again.
+            _allowFullRestartHydrationFlag = flag;
+            return true;
+        }
+        catch (Exception ex) when (ex.IsFileAccessException() || ex is TypeInitializationException || ex is COMException || ex is ArgumentException)
+        {
+            // Observed with 0x80070002 (file not found), most likely because the Cloud Files filter driver (cldflt) is not running, e.g. it was disabled.
+            ex.TryGetRelevantFormattedErrorCode(out var errorCode);
+            _logger.LogError(
+                "Failed to create sync root info \"{RootId}\": Cloud Files platform is not available: {ErrorCode} {ErrorMessage}",
+                rootId,
+                errorCode,
+                ex.Message);
+
+            flag = default;
+            return false;
+        }
     }
 
     private (OnDemandSyncRootVerificationVerdict Verdict, StorageProviderSyncRootInfo? ConflictingRootInfo) VerifySyncRoot(StorageProviderSyncRootInfo rootInfo)
     {
-        LogPlatformVersionOnce();
-
         try
         {
             var actualInfo = StorageProviderSyncRootManager.GetSyncRootInformationForFolder(rootInfo.Path);
@@ -376,13 +493,16 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
 
     private bool TryRegisterSyncRoot(StorageProviderSyncRootInfo rootInfo, ShellFolderVisibility shellFolderVisibility)
     {
-        LogPlatformVersionOnce();
-
         try
         {
             RestoreVisibility(rootInfo);
 
             StorageProviderSyncRootManager.Register(rootInfo);
+
+            lock (_thumbnailProviderLock)
+            {
+                TrySetThumbnailProvider(rootInfo.Id);
+            }
 
             AdjustVisibility(rootInfo, shellFolderVisibility);
 
@@ -414,6 +534,13 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
             return null;
         }
 
+        CheckPlatformAvailability();
+
+        if (!TryGetAllowFullRestartHydrationFlag(rootId, out var allowFullRestartHydrationFlag))
+        {
+            return null;
+        }
+
         try
         {
             // StorageFolder.GetFolderFromPathAsync throws UnauthorizedAccessException if the folder is marked with system or hidden file attributes
@@ -436,7 +563,7 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
                 HydrationPolicyModifier =
                     StorageProviderHydrationPolicyModifier.AutoDehydrationAllowed |
                     StorageProviderHydrationPolicyModifier.ValidationRequired |
-                    GetAllowFullRestartHydrationFlag(),
+                    allowFullRestartHydrationFlag,
                 PopulationPolicy = StorageProviderPopulationPolicy.AlwaysFull,
                 InSyncPolicy =
                     StorageProviderInSyncPolicy.FileSystemAttribute |
@@ -592,12 +719,9 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
 
         try
         {
-            using var syncRootManagerKey = Registry.LocalMachine.OpenSubKey(SyncRootManagerKeyName, writable: false)
-                ?? throw new InvalidOperationException($"Registry key '{SyncRootManagerKeyName}' not found");
-
-            foreach (var rootId in syncRootManagerKey.GetSubKeyNames().Where(n => n.StartsWith($"{ProviderName}!")))
+            foreach (var rootId in GetRootIds($"{ProviderName}!"))
             {
-                using var syncRootKey = syncRootManagerKey.OpenSubKey(rootId, writable: false);
+                using var syncRootKey = Registry.LocalMachine.OpenSubKey($"{SyncRootManagerKeyName}\\{rootId}", writable: false);
                 if (syncRootKey == null)
                 {
                     continue;
@@ -647,8 +771,6 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
 
     private bool TryGetRootId(OnDemandSyncRootInfo root, [MaybeNullWhen(false)] out string rootId)
     {
-        var userSid = WindowsIdentity.GetCurrent().User;
-
         var userAccountId = _userAccountId;
         if (string.IsNullOrEmpty(userAccountId))
         {
@@ -658,7 +780,7 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
             return false;
         }
 
-        rootId = $"{ProviderName}!{userSid}!{userAccountId}!{root.RootId}";
+        rootId = $"{GetCurrentUserRootIdPrefix()}{userAccountId}!{root.RootId}";
         return true;
     }
 
@@ -728,7 +850,7 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
         }
     }
 
-    private void LogPlatformVersionOnce()
+    private void CheckPlatformAvailability()
     {
         if (_platformVersionIsLogged)
         {
@@ -754,11 +876,26 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
 
             _platformVersionIsLogged = true;
         }
-        catch (Exception ex) when (ex.IsFileAccessException() || ex is COMException)
+        catch (Exception ex) when (ex.IsFileAccessException() || ex is TypeInitializationException || ex is COMException || ex is ArgumentException)
         {
             _logger.LogError("Failed to obtain Cloud Files platform version: {ErrorCode}: {ErrorMessage}", ex.GetRelevantFormattedErrorCode(), ex.Message);
-            _platformVersionIsLogged = true;
+            ReportPlatformUnavailabilityOnce(ex);
         }
+    }
+
+    private void ReportPlatformUnavailabilityOnce(Exception ex)
+    {
+        // While error reporting is off the capture is dropped, so keep trying until it is on.
+        if (_platformUnavailabilityIsReported || !_errorReporting.IsEnabled)
+        {
+            return;
+        }
+
+        _platformUnavailabilityIsReported = true;
+
+        // The exception message is left out because it is in the OS language, which would split the Sentry issue.
+        var errorDescription = ex.TryGetRelevantFormattedErrorCode(out var errorCode) ? $"{ex.GetType().Name} {errorCode}" : ex.GetType().Name;
+        _errorReporting.CaptureError($"Cloud Files platform is not available: {errorDescription}");
     }
 
     private void LogInvalidSyncRoot(StorageProviderSyncRootInfo expected, StorageProviderSyncRootInfo actual)
@@ -848,5 +985,72 @@ public class CloudFilterSyncRootRegistry : IOnDemandSyncRootRegistry, ISessionSt
         var displayName = PathExtensions.GetDisplayNameWithoutAccess(path);
 
         return displayName.IsEmpty ? null : displayName.ToString();
+    }
+
+    private IReadOnlyList<string> GetCurrentUserRootIds()
+    {
+        return TryGetRootIds(GetCurrentUserRootIdPrefix(), _logger, out var rootIds) ? rootIds : [];
+    }
+
+    private bool? HasExpectedThumbnailProvider(string rootId)
+    {
+        var syncRootRegistryKeyName = $"{SyncRootManagerKeyName}\\{rootId}";
+
+        try
+        {
+            using var syncRootKey = Registry.LocalMachine.OpenSubKey(syncRootRegistryKeyName, writable: false)
+                ?? throw new InvalidOperationException($"Registry key '{syncRootRegistryKeyName}' not found");
+
+            var value = syncRootKey.GetValue(ThumbnailProviderValueName) as string;
+
+            return value?.Equals(PlaceholderThumbnailProviderRegistration.ClassId, StringComparison.OrdinalIgnoreCase) ?? false;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or SecurityException or UnauthorizedAccessException or IOException)
+        {
+            _logger.LogWarning("Failed to read thumbnail provider of on-demand sync root \"{RootId}\": {ErrorMessage}", rootId, ex.Message);
+            return null;
+        }
+    }
+
+    private bool TrySetThumbnailProvider(string rootId)
+    {
+        var hasExpectedProvider = HasExpectedThumbnailProvider(rootId);
+
+        if (hasExpectedProvider is null)
+        {
+            return false;
+        }
+
+        if (hasExpectedProvider == _thumbnailProviderIsEnabled)
+        {
+            return true;
+        }
+
+        var syncRootRegistryKeyName = $"{SyncRootManagerKeyName}\\{rootId}";
+
+        try
+        {
+            using var syncRootKey = Registry.LocalMachine.OpenSubKey(syncRootRegistryKeyName, writable: true)
+                ?? throw new InvalidOperationException($"Registry key '{syncRootRegistryKeyName}' not found");
+
+            if (_thumbnailProviderIsEnabled)
+            {
+                syncRootKey.SetValue(ThumbnailProviderValueName, PlaceholderThumbnailProviderRegistration.ClassId, RegistryValueKind.String);
+                _logger.LogInformation("Thumbnail provider enabled on on-demand sync root \"{RootId}\"", rootId);
+            }
+            else
+            {
+                syncRootKey.DeleteValue(ThumbnailProviderValueName, throwOnMissingValue: false);
+                _logger.LogInformation("Thumbnail provider disabled on on-demand sync root \"{RootId}\"", rootId);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or SecurityException or UnauthorizedAccessException or IOException)
+        {
+            _logger.LogWarning("Failed to update thumbnail provider of on-demand sync root \"{RootId}\": {ErrorMessage}", rootId, ex.Message);
+
+            return false;
+        }
     }
 }

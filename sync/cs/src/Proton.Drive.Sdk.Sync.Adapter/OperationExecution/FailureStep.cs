@@ -227,7 +227,7 @@ internal class FailureStep<TId, TAltId>
         ExecuteOnTree(new Operation<AdapterTreeNodeModel<TId, TAltId>>(
             OperationType.Update,
             node.Model.Copy()
-                .WithDirtyFlags(flags)));
+                .WithAppendedFlags(flags)));
     }
 
     private void ExecuteOnTree(Operation<AdapterTreeNodeModel<TId, TAltId>> operation)

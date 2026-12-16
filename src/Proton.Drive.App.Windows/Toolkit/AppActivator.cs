@@ -1,5 +1,3 @@
-using System.IO;
-using System.Text.Json;
 using Proton.Drive.App.InterProcessCommunication;
 using Proton.Drive.App.Windows.Interop;
 using Proton.Drive.App.Windows.InterProcessCommunication;
@@ -30,9 +28,10 @@ public static class AppActivator
         {
             return await UnsafeShowWindowAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or JsonException)
+        catch (Exception ex) when (NamedPipeBasedIpcClient.IsCommunicationFailure(ex))
         {
-            // Ignore
+            // For example, another user created the pipe of this Windows session first.
+            // This process has no logger, so it exits without showing the window instead of crashing.
             return default;
         }
     }

@@ -228,6 +228,8 @@ internal sealed class OnDemandHydrationFileSystemClient : FileSystemClientBase, 
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        info.ThrowIfNameIsInvalid();
+
         // Opening the file for reading data would trigger hydration of partial placeholder
         using var file = info.OpenAsFile(FileMode.Open, FileSystemFileAccess.ReadAttributes, FileShare.Read);
 
@@ -301,9 +303,10 @@ internal sealed class OnDemandHydrationFileSystemClient : FileSystemClientBase, 
 
             if (isHydrationRequired)
             {
+                var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
+
                 var tempInfo = info.Copy().WithAttributes(newAttributes).ToTempFileInfo(tempFileName);
                 var tempFile = tempInfo.CreateTemporaryFile(file);
-                var checksumVerificationEnabled = await _featureFlagProvider.DownloadChecksumVerificationIsEnabledAsync(cancellationToken).ConfigureAwait(false);
 
                 try
                 {
@@ -380,11 +383,6 @@ internal sealed class OnDemandHydrationFileSystemClient : FileSystemClientBase, 
     }
 
     public Task MoveAsync(IReadOnlyList<NodeInfo<long>> sourceNodes, NodeInfo<long> destinationInfo, CancellationToken cancellationToken)
-    {
-        throw new NotSupportedException();
-    }
-
-    public Task DeleteRevisionAsync(NodeInfo<long> info, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
     }

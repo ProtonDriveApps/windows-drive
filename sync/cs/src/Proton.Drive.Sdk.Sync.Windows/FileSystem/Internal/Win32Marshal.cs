@@ -26,6 +26,25 @@ internal static class Win32Marshal
     /// </summary>
     internal static Exception GetExceptionForWin32Error(int errorCode, string? path = "")
     {
+        return GetExceptionForWin32Error(errorCode, path, ntStatus: null);
+    }
+
+    /// <summary>
+    /// Converts the specified NTSTATUS into a corresponding <see cref="Exception"/> object.
+    /// </summary>
+    /// <remarks>
+    /// Many NTSTATUS values convert to the same Win32 error, so the message of an exception that is not
+    /// specific to the Win32 error contains the NTSTATUS, to tell the original failure apart.
+    /// </remarks>
+    internal static Exception GetExceptionForNtStatus(Interop.NtDll.NTSTATUS status)
+    {
+        var errorCode = (int)Interop.NtDll.RtlNtStatusToDosError(status);
+
+        return GetExceptionForWin32Error(errorCode, path: null, status);
+    }
+
+    private static Exception GetExceptionForWin32Error(int errorCode, string? path, Interop.NtDll.NTSTATUS? ntStatus)
+    {
         // ERROR_SUCCESS gets thrown when another unexpected interop call was made before checking GetLastWin32Error().
         // Errors have to get retrieved as soon as possible after P/Invoking to avoid this.
         Debug.Assert(errorCode != Interop.Errors.ERROR_SUCCESS, "errorCode != Interop.Errors.ERROR_SUCCESS");
@@ -85,8 +104,10 @@ internal static class Win32Marshal
                 return new OperationCanceledException();
 
             default:
+                var message = string.IsNullOrEmpty(path) ? GetMessage(errorCode) : $"{GetMessage(errorCode)} : '{path}'";
+
                 return new IOException(
-                    string.IsNullOrEmpty(path) ? GetMessage(errorCode) : $"{GetMessage(errorCode)} : '{path}'",
+                    ntStatus is { } status ? $"{message} (NTSTATUS 0x{(uint)status:X8})" : message,
                     MakeHRFromErrorCode(errorCode));
         }
     }

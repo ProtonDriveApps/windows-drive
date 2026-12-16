@@ -62,6 +62,14 @@ public sealed class NamedPipeBasedIpcClient : IDisposable, IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Whether the exception means that the app listening on the pipe could not be reached or did not respond as expected.
+    /// </summary>
+    public static bool IsCommunicationFailure(Exception exception)
+    {
+        return exception is IOException or TimeoutException or JsonException or UnauthorizedAccessException;
+    }
+
     public ValueTask WriteAsync(string messageType, CancellationToken cancellationToken)
     {
         return WriteAsync(messageType, parameters: null, cancellationToken);

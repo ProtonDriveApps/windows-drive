@@ -1,15 +1,19 @@
+using Proton.Drive.Sdk.Sync.Agent.Reporting;
 using Proton.Drive.Sdk.Sync.Client.Configuration;
+using Proton.Drive.Shared.Reporting;
 
 namespace Proton.Drive.Sdk.Sync.Agent.Configuration;
 
 internal sealed class SentryOptionsProvider
 {
     private readonly DriveApiConfig _driveApiConfig;
+    private readonly IErrorReportPiiSanitizer _piiSanitizer;
     private readonly IErrorReportingHttpClientConfigurator _httpClientConfigurator;
 
-    public SentryOptionsProvider(DriveApiConfig driveApiConfig, IErrorReportingHttpClientConfigurator httpClientConfigurator)
+    public SentryOptionsProvider(DriveApiConfig driveApiConfig, IErrorReportPiiSanitizer piiSanitizer, IErrorReportingHttpClientConfigurator httpClientConfigurator)
     {
         _driveApiConfig = driveApiConfig;
+        _piiSanitizer = piiSanitizer;
         _httpClientConfigurator = httpClientConfigurator;
     }
 
@@ -33,6 +37,11 @@ internal sealed class SentryOptionsProvider
             AutoSessionTracking = false, // Disable Sentry's "Release Health" feature.
             IsGlobalModeEnabled = true, // Enabling this option is recommended for client applications only. It ensures all threads use the same global scope.
         };
+
+        var sentryEventPiiSanitizer = new SentryEventPiiSanitizer(_piiSanitizer);
+
+        options.SetBeforeSend(sentryEventPiiSanitizer.Sanitize);
+        options.SetBeforeBreadcrumb(sentryEventPiiSanitizer.Sanitize);
 
         options.DisableDuplicateEventDetection();
 

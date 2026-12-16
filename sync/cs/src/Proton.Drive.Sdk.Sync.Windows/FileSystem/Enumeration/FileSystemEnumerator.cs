@@ -171,8 +171,7 @@ internal unsafe class FileSystemEnumerator : CriticalFinalizerObject, IEnumerato
 
             default:
                 DirectoryFinished();
-                var error = (int)NtDll.RtlNtStatusToDosError(status);
-                throw Win32Marshal.GetExceptionForWin32Error(error);
+                throw Win32Marshal.GetExceptionForNtStatus(status);
         }
     }
 

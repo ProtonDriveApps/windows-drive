@@ -219,4 +219,12 @@ public enum FileSystemErrorCode
     /// preventing the operation from completing.
     /// </remarks>
     LocalStorageError,
+
+    /// <summary>
+    /// A file with more than one hard link cannot be synced.
+    /// </summary>
+    /// <remarks>
+    /// For example, on Windows, cloud files operations fail with ERROR_CLOUD_FILE_INCOMPATIBLE_HARDLINKS (0x8007018C).
+    /// </remarks>
+    IncompatibleHardLinks,
 }

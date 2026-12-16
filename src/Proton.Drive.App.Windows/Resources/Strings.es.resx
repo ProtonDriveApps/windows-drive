@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Se ha modificado el archivo o la carpeta.</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>El archivo tiene más de un enlace físico y no se puede sincronizar. Muévelo fuera de la carpeta de Proton Drive o elimina los enlaces adicionales.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>Error al verificar los datos</value>
   </data>
@@ -1410,7 +1413,7 @@ El contenido de los archivos se descargará solo cuando lo necesites.</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_GetDuo">
-    <value>Get _Duo</value>
+    <value>Consigue _Duo</value>
     <comment>The underscore (_) denotes an access key, which enhances the app's accessibility by allowing users to press the letter following the underscore instead of using a mouse to click the button.</comment>
   </data>
   <data name="Onboarding_UpgradeStorage_Button_GetUnlimited">
@@ -1520,7 +1523,10 @@ El contenido de los archivos se descargará solo cuando lo necesites.</value>
   <data name="SessionStatus_Value_Failed">
     <value>Error al iniciar sesión. Comprueba la conexión a internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Sesión cerrada</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Sesión cerrada</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

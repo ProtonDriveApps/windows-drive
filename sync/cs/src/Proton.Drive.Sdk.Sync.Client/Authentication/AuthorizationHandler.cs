@@ -13,16 +13,13 @@ internal sealed class AuthorizationHandler : DelegatingHandler
     private const string SessionHeaderName = "x-pm-uid";
     private const string BearerAuthorizationSchema = "Bearer";
 
-    private readonly Lazy<IAuthenticationService> _authenticationService;
     private readonly Lazy<ISessionProvider> _sessionProvider;
     private readonly ILogger<AuthorizationHandler> _logger;
 
     public AuthorizationHandler(
-        Lazy<IAuthenticationService> authenticationService,
         Lazy<ISessionProvider> sessionProvider,
         ILogger<AuthorizationHandler> logger)
     {
-        _authenticationService = authenticationService;
         _sessionProvider = sessionProvider;
         _logger = logger;
     }
@@ -59,11 +56,11 @@ internal sealed class AuthorizationHandler : DelegatingHandler
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            _authenticationService.Value.HandleSessionEnded(sessionId, apiResponse ?? new ApiResponse { Code = ResponseCode.Unauthorized });
+            _sessionProvider.Value.HandleSessionEndedImplicitly(sessionId, apiResponse ?? new ApiResponse { Code = ResponseCode.Unauthorized });
         }
         else if (IsAccountDisabled(apiResponse))
         {
-            _authenticationService.Value.HandleSessionEnded(sessionId, apiResponse);
+            _sessionProvider.Value.HandleSessionEndedImplicitly(sessionId, apiResponse);
         }
 
         return response;
@@ -75,6 +72,11 @@ internal sealed class AuthorizationHandler : DelegatingHandler
     {
         var (session, getRefreshedSessionAsync) = await _sessionProvider.Value.GetSessionAsync(cancellationToken).ConfigureAwait(false) ??
             throw new HttpRequestException("No session available for secure request.", null, HttpStatusCode.Unauthorized);
+
+        if (session.IsEnding && !IsEndSessionRequest(request))
+        {
+            throw new HttpRequestException("Session being ended is not available for secure request.", null, HttpStatusCode.Unauthorized);
+        }
 
         var response = await SetAuthorizationHeaderAndSendAsync(request, session, cancellationToken).ConfigureAwait(false);
 
@@ -91,10 +93,12 @@ internal sealed class AuthorizationHandler : DelegatingHandler
         Func<CancellationToken, Task<Session?>> getRefreshedSessionAsync,
         CancellationToken cancellationToken)
     {
-        if (response.StatusCode == HttpStatusCode.Unauthorized && EndpointWouldBenefitFromRefresh(request.RequestUri!.PathAndQuery))
+        if (response.StatusCode == HttpStatusCode.Unauthorized && EndpointWouldBenefitFromRefresh(request))
         {
             var refreshedSession = await getRefreshedSessionAsync.Invoke(cancellationToken).ConfigureAwait(false);
-            if (refreshedSession != null)
+
+            // The session might have started ending while refreshing, it is then provided only to the request ending it
+            if (refreshedSession is not null && (!refreshedSession.IsEnding || IsEndSessionRequest(request)))
             {
                 session = refreshedSession;
                 response = await SetAuthorizationHeaderAndSendAsync(request, refreshedSession, cancellationToken).ConfigureAwait(false);
@@ -103,8 +107,41 @@ internal sealed class AuthorizationHandler : DelegatingHandler
 
         return (session, response);
 
-        static bool EndpointWouldBenefitFromRefresh(string pathAndQuery)
-            => !pathAndQuery.StartsWith(AuthenticationUrlBase) || pathAndQuery is $"{AuthenticationUrlBase}/scopes";
+        // Requests signing in obtain new tokens themselves, so retrying them with refreshed tokens cannot help
+        static bool EndpointWouldBenefitFromRefresh(HttpRequestMessage request)
+        {
+            return GetAuthenticationPath(request) is not { } authenticationPath
+                || authenticationPath is $"{AuthenticationUrlBase}/scopes" or $"{AuthenticationUrlBase}/sessions/forks"
+                || IsEndSessionRequest(request);
+        }
+    }
+
+    private static bool IsEndSessionRequest(HttpRequestMessage request)
+    {
+        return request.Method == HttpMethod.Delete && GetAuthenticationPath(request) is AuthenticationUrlBase;
+    }
+
+    /// <summary>
+    /// Gets the path of the authentication endpoint, starting with <see cref="AuthenticationUrlBase"/>,
+    /// or null when the request is not for an authentication endpoint.
+    /// The API base URL might have a path prefix, e.g. "/api", which is not part of the returned path.
+    /// </summary>
+    private static string? GetAuthenticationPath(HttpRequestMessage request)
+    {
+        var path = request.RequestUri?.AbsolutePath ?? throw new InvalidOperationException("Request URI is not specified");
+
+        var index = path.IndexOf(AuthenticationUrlBase, StringComparison.Ordinal);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var authenticationPath = path[index..];
+
+        // The match must be whole path segments, e.g. "/auth/v4x" is not an authentication endpoint
+        return authenticationPath.Length == AuthenticationUrlBase.Length || authenticationPath[AuthenticationUrlBase.Length] == '/'
+            ? authenticationPath
+            : null;
     }
 
     private async Task<HttpResponseMessage> SetAuthorizationHeaderAndSendAsync(HttpRequestMessage request, Session session, CancellationToken cancellationToken)

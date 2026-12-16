@@ -27,6 +27,12 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
 
     private readonly ISchedulerTimer _timer;
 
+    private readonly Lock _statusLock = new();
+
+    // Last status reported to listeners, guarded by _statusLock and written by the circuit breaker
+    // callbacks and the timer tick. It can be Testing while the circuit is still open.
+    private OfflineStatus _status = OfflineStatus.Online;
+
     private volatile bool _appUpdateRequired;
 
     public OfflineService(
@@ -35,6 +41,7 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
         TooManyRequestsBlockedEndpoints blockedEndpoints,
         Lazy<IEnumerable<IOfflineStateAware>> offlineStateAware,
         Lazy<IEnumerable<IUpdateRequiredAware>> updateRequiredAware,
+        TimeProvider timeProvider,
         ILogger<OfflineService> logger)
     {
         _blockedEndpoints = blockedEndpoints;
@@ -52,6 +59,7 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
             FailureRatio = 0.7,
             BreakDuration = config.DelayBeforeSwitchingOnline,
             ManualControl = _manualControl,
+            StateProvider = _stateProvider,
             OnOpened = OnOpened,
             OnClosed = OnClosed,
             OnHalfOpened = OnHalfOpen,
@@ -63,7 +71,7 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
             FallbackAction = FallbackAction,
         };
 
-        _resiliencyPipeline = new ResiliencePipelineBuilder<HttpResponseMessage>()
+        _resiliencyPipeline = new ResiliencePipelineBuilder<HttpResponseMessage> { TimeProvider = timeProvider }
             .AddCircuitBreaker(circuitBreakerOptions)
             .AddFallback(fallbackOptions)
             .Build();
@@ -84,8 +92,16 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
         // Clearing HTTP endpoints blocked because of too many requests
         _blockedEndpoints.Clear();
 
-        if (_stateProvider.CircuitState == CircuitState.Open)
+        /* While testing, the next API request is let through to see if it is online,
+         * so the circuit is not closed before that request succeeds. Otherwise, a failed setup
+         * retried when testing is reported would report online while the API is unreachable. */
+        lock (_statusLock)
         {
+            if (_status == OfflineStatus.Testing || _stateProvider.CircuitState != CircuitState.Open)
+            {
+                return;
+            }
+
             _logger.LogInformation("Resetting the offline state");
             _ = _manualControl.CloseAsync();
         }
@@ -180,30 +196,61 @@ internal sealed class OfflineService : IOfflineService, IOfflinePolicyProvider, 
 
     private void OnStateChanged(OfflineStatus status)
     {
-        foreach (var listener in _offlineStateAware.Value)
+        lock (_statusLock)
         {
-            listener.OnOfflineStateChanged(status);
+            if (_status == status)
+            {
+                return;
+            }
+
+            _status = status;
+
+            foreach (var listener in _offlineStateAware.Value)
+            {
+                // A listener reporting a newer status re-entrantly has already notified all listeners
+                if (_status != status)
+                {
+                    break;
+                }
+
+                listener.OnOfflineStateChanged(status);
+            }
         }
     }
 
     private void OnTimerTick(object? sender, EventArgs e)
     {
-        /* The Polly circuit breaker doesn't have a timer inside. It handles its state
-         * when the request passes through or when its state is requested. To raise OnHalfOpen
-         * event in a timely fashion, we are requesting policy state soon after the circuit
-         * should have been switched to half-open state. */
-        _ = _stateProvider.CircuitState;
+        /* The Polly circuit breaker switches to half-open only when a request passes through,
+         * and nothing sends requests while offline. The timer elapses after the break duration,
+         * when the next request is let through, so report testing to let failed setup be retried.
+         * When the app update is required, the circuit stays open until the app is updated,
+         * so no request is let through and testing is not reported. */
+        lock (_statusLock)
+        {
+            if (_status != OfflineStatus.Offline || _appUpdateRequired)
+            {
+                return;
+            }
+
+            _logger.LogInformation("Service offline: Break duration elapsed, next API request can flow to see if it is online");
+
+            _timer.Stop();
+            OnStateChanged(OfflineStatus.Testing);
+        }
     }
 
     private void HandleAppUpdateRequired()
     {
+        if (_appUpdateRequired)
+        {
+            return;
+        }
+
+        // Set before isolating, so that the timer does not report testing for the isolated circuit
+        _appUpdateRequired = true;
         _manualControl.IsolateAsync();
 
-        if (!_appUpdateRequired)
-        {
-            _appUpdateRequired = true;
-            OnAppUpdateRequired();
-        }
+        OnAppUpdateRequired();
     }
 
     private void OnAppUpdateRequired()

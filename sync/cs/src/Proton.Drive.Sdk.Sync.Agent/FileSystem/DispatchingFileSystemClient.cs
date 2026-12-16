@@ -137,13 +137,6 @@ internal sealed class DispatchingFileSystemClient<TId> : IFileSystemClient<TId>
         return client.DeletePermanentlyAsync(info, cancellationToken);
     }
 
-    public Task DeleteRevisionAsync(NodeInfo<TId> info, CancellationToken cancellationToken)
-    {
-        var client = GetClient(info);
-
-        return client.DeleteRevisionAsync(info, cancellationToken);
-    }
-
     public void SetInSyncState(NodeInfo<TId> info)
     {
         var client = GetClient(info);

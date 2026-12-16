@@ -9,8 +9,6 @@ internal sealed class AppLifecycleService
     private SessionState _sessionState = SessionState.None;
     private OnboardingState _onboardingState = OnboardingState.Initial;
     private AppLifecycleState _state = AppLifecycleState.Initial;
-    private bool _isFirstSessionStartAttempt = true;
-    private bool _isSavedSessionStartAttempt = true;
     private bool _isQuiet;
 
     public AppLifecycleService(AppArguments appArguments)
@@ -22,16 +20,6 @@ internal sealed class AppLifecycleService
 
     public void SetSessionState(SessionState value)
     {
-        if (_isFirstSessionStartAttempt && _sessionState.Status is SessionStatus.Starting && value.Status is not SessionStatus.Starting)
-        {
-            _isFirstSessionStartAttempt = false;
-        }
-
-        if (_isSavedSessionStartAttempt && value.Status is not SessionStatus.Starting and not SessionStatus.Failed)
-        {
-            _isSavedSessionStartAttempt = false;
-        }
-
         _sessionState = value;
         RefreshState();
     }
@@ -87,27 +75,26 @@ internal sealed class AppLifecycleService
     private AppWindow GetActiveWindow()
     {
         var sessionState = _sessionState;
-        var onboardingState = _onboardingState;
 
-        if ((!_isSavedSessionStartAttempt && sessionState.Status is SessionStatus.NotStarted or SessionStatus.Starting) ||
-            sessionState.SigningInStatus is not SigningInStatus.None ||
-            (sessionState.Status is SessionStatus.Ending && _state.CurrentWindow is AppWindow.SignIn))
+        // The user is signed out or is signing in, which includes the account setup that follows signing in
+        if (sessionState.Status is SessionStatus.SignedOut || sessionState.SigningInStatus is not SigningInStatus.None)
         {
             return AppWindow.SignIn;
         }
 
-        if (sessionState.Status is SessionStatus.Started &&
-            onboardingState.Status is OnboardingStatus.Onboarding)
+        return sessionState.Status switch
         {
-            return AppWindow.Onboarding;
-        }
+            // The sign-in window stays until the session has ended, other windows are closed at once
+            SessionStatus.Ending => _state.CurrentWindow is AppWindow.SignIn ? AppWindow.SignIn : AppWindow.None,
 
-        if ((!_isFirstSessionStartAttempt && _isSavedSessionStartAttempt) ||
-            sessionState.Status is SessionStatus.Started)
-        {
-            return AppWindow.Main;
-        }
+            SessionStatus.Started => _onboardingState.Status is OnboardingStatus.Onboarding ? AppWindow.Onboarding : AppWindow.Main,
 
-        return AppWindow.None;
+            // The persisted session could not be validated, e.g. offline. The main window shows the error and stays while retrying
+            SessionStatus.Failed => AppWindow.Main,
+            SessionStatus.Starting when !sessionState.IsFirstSessionStart => AppWindow.Main,
+
+            // The persisted session has not been checked yet, or is being validated for the first time
+            _ => AppWindow.None,
+        };
     }
 }

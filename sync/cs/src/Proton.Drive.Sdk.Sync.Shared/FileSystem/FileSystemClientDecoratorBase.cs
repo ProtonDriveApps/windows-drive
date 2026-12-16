@@ -94,11 +94,6 @@ public abstract class FileSystemClientDecoratorBase<TId> : IFileSystemClient<TId
         return _decoratedInstance.DeletePermanentlyAsync(info, cancellationToken);
     }
 
-    public virtual Task DeleteRevisionAsync(NodeInfo<TId> info, CancellationToken cancellationToken)
-    {
-        return _decoratedInstance.DeleteRevisionAsync(info, cancellationToken);
-    }
-
     public virtual void SetInSyncState(NodeInfo<TId> info)
     {
         _decoratedInstance.SetInSyncState(info);

@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>Le fichier ou le dossier ne correspond pas.</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>Le fichier comporte plusieurs liens physiques et ne peut donc pas être synchronisé. Déplacez-le hors du dossier Proton Drive ou supprimez les liens superflus.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>La vérification des données n'a pas abouti.</value>
   </data>
@@ -1520,7 +1523,10 @@ Le contenu des fichiers sera téléchargé à la demande uniquement.</value>
   <data name="SessionStatus_Value_Failed">
     <value>La connexion n'a pas abouti. Vérifiez votre connexion internet.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
+  <data name="SessionStatus_Value_None">
+    <value>Déconnecté</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
     <value>Déconnecté</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">

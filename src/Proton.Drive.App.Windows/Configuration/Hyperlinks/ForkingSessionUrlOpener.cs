@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Proton.Drive.Sdk.Sync.Client;
+using Proton.Drive.Sdk.Sync.Client.Authentication.Contracts;
 using Proton.Drive.Sdk.Sync.Client.Authentication.Sessions;
 using Proton.Drive.Shared.Extensions;
 

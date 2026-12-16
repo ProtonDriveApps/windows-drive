@@ -106,7 +106,7 @@ internal sealed class AccountViewModel : PageViewModel, IUserStateAware, ISessio
 
     private bool CanSignOut()
     {
-        return _sessionState.Status is not SessionStatus.NotStarted;
+        return _sessionState.Status is not SessionStatus.None and not SessionStatus.SignedOut;
     }
 
     private Task SignOutAsync()

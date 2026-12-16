@@ -24,17 +24,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Proton.Drive.App\Proton.Drive.App.csproj" />
+    <ProjectReference Include="..\Proton.Drive.Native.Windows\Proton.Drive.Native.Windows.csproj" />
+    <ProjectReference Include="..\..\sync\cs\src\Proton.Drive.Sdk.Sync.Windows\Proton.Drive.Sdk.Sync.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" />
     <PackageReference Include="Microsoft.Web.WebView2" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" />
     <PackageReference Include="morelinq" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Proton.Drive.App\Proton.Drive.App.csproj" />
-    <ProjectReference Include="..\Proton.Drive.Native.Windows\Proton.Drive.Native.Windows.csproj" />
-    <ProjectReference Include="..\..\sync\cs\src\Proton.Drive.Sdk.Sync.Windows\Proton.Drive.Sdk.Sync.Windows.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -97,21 +97,6 @@
   <ItemGroup>
     <None Update="Resources\Notifications\Notifications.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="Resources\Notifications\BlackFriday2026\drive-plus-50.jpg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Resources\Notifications\BlackFriday2026\duo-40.jpg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Resources\Notifications\BlackFriday2026\family-40.jpg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Resources\Notifications\BlackFriday2026\logo.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Resources\Notifications\BlackFriday2026\unlimited-50.jpg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Resources\Notifications\UpgradePlan\red-storage-logo.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

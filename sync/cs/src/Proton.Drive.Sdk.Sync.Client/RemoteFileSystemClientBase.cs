@@ -142,6 +142,20 @@ internal abstract class RemoteFileSystemClientBase
             _fileContentTypeProvider.GetContentType(nodeInfo.Name);
     }
 
+    protected async Task<RemoteNode> GetRemoteNodeToDeleteAsync(NodeInfo<string> info, CancellationToken cancellationToken)
+    {
+        EnsureId(info.Id);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var remoteNode = await GetRemoteNodeAsync(info.Id, draftAllowed: true, cancellationToken).ConfigureAwait(false);
+        CheckMetadata(remoteNode, info);
+        CheckLink(remoteNode, info);
+        EnsureNodeIsNotRoot(remoteNode.ParentId, remoteNode.Id);
+
+        return remoteNode;
+    }
+
     protected static RemoteFolder ToRemoteFolder(RemoteNode node)
     {
         if (node is RemoteFolder folder)
@@ -187,6 +201,15 @@ internal abstract class RemoteFileSystemClientBase
                 "Parent node Id value is not specified",
                 FileSystemErrorCode.PathBasedAccessNotSupported,
                 objectId: null);
+        }
+    }
+
+    protected static void EnsureNodeIsNotRoot([NotNull] string? parentId, string id)
+    {
+        // A volume root folder has no parent folder
+        if (string.IsNullOrEmpty(parentId))
+        {
+            throw new InvalidOperationException($"Cannot delete the volume root node with ID {id}");
         }
     }
 

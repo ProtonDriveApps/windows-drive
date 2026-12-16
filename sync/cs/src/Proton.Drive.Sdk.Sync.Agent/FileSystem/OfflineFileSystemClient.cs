@@ -82,11 +82,6 @@ internal sealed class OfflineFileSystemClient<TId> : IFileSystemClient<TId>
         throw new FileSystemClientException(ExceptionMessage, FileSystemErrorCode.Offline);
     }
 
-    public Task DeleteRevisionAsync(NodeInfo<TId> info, CancellationToken cancellationToken)
-    {
-        throw new FileSystemClientException(ExceptionMessage, FileSystemErrorCode.Offline);
-    }
-
     public void SetInSyncState(NodeInfo<TId> info)
     {
         throw new FileSystemClientException(ExceptionMessage, FileSystemErrorCode.Offline);

@@ -43,7 +43,6 @@ using Proton.Drive.Sdk.Sync.Agent.Devices;
 using Proton.Drive.Sdk.Sync.Agent.Mapping;
 using Proton.Drive.Sdk.Sync.Agent.Mapping.SyncFolders;
 using Proton.Drive.Sdk.Sync.Agent.Services;
-using Proton.Drive.Sdk.Sync.Agent.Volumes;
 using Proton.Drive.Sdk.Sync.Shared;
 using Proton.Drive.Sdk.Sync.Shared.Authentication;
 using Proton.Drive.Sdk.Sync.Windows.Configuration;
@@ -51,7 +50,6 @@ using Proton.Drive.Sdk.Sync.Windows.Security.Cryptography;
 using Proton.Drive.Shared.Features;
 using Proton.Drive.Shared.HumanVerification;
 using Proton.Drive.Shared.Localization;
-using Proton.Drive.Shared.Offline;
 using Proton.Drive.Shared.Repository;
 using Proton.Drive.Shared.Security.Cryptography;
 using Proton.Drive.Shared.Telemetry;
@@ -90,6 +88,10 @@ internal static class AppServices
         services
             .AddAppServices()
             .AddWindowsSyncServices()
+
+            .AddSingleton<PlaceholderThumbnailProviderService>()
+            .AddSingleton<IStartableService>(provider => provider.GetRequiredService<PlaceholderThumbnailProviderService>())
+            .AddSingleton<IStoppableService>(provider => provider.GetRequiredService<PlaceholderThumbnailProviderService>())
 
             .AddSingleton(new DispatcherScheduler(Dispatcher.CurrentDispatcher))
             .AddKeyedSingleton<IScheduler>("Dispatcher", (sp, _) => sp.GetRequiredService<DispatcherScheduler>())

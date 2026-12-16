@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Proton.Drive.Sdk.Sync.Shared.Authentication;
 using Proton.Drive.Sdk.Sync.Shared.Diagnostics.Metrics.Thumbnails;
@@ -16,8 +17,12 @@ using Proton.Drive.Sdk.Sync.Windows.FileSystem.Integration;
 using Proton.Drive.Sdk.Sync.Windows.FileSystem.Metadata;
 using Proton.Drive.Sdk.Sync.Windows.FileSystem.OnDemand;
 using Proton.Drive.Sdk.Sync.Windows.FileSystem.Thumbnails;
+using Proton.Drive.Sdk.Sync.Windows.Reporting;
 using Proton.Drive.Sdk.Sync.Windows.Shell;
+using Proton.Drive.Sdk.Sync.Windows.Shell.Thumbnails;
 using Proton.Drive.Shared.Configuration;
+using Proton.Drive.Shared.Features;
+using Proton.Drive.Shared.Reporting;
 using Proton.Drive.Shared.Telemetry;
 
 namespace Proton.Drive.Sdk.Sync.Windows.Configuration;
@@ -28,6 +33,18 @@ public static class ServiceConfigurator
     {
         public IServiceCollection AddWindowsSyncServices()
         {
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<IFileContentAvailabilityProvider, FileContentAvailabilityProvider>();
+            services.AddSingleton<IPlaceholderThumbnailSource, RemotePlaceholderThumbnailSource>();
+            services.AddSingleton<PlaceholderThumbnailProviderClassFactory>();
+            services.AddSingleton<ThumbnailProviderClassRegistration>();
+            services.AddSingleton<WicThumbnailDecoder>();
+
+            services.AddSingleton(provider => new PlaceholderThumbnailProviderRegistration(
+                provider.GetRequiredService<PlaceholderThumbnailProviderClassFactory>(),
+                provider.GetRequiredService<ThumbnailProviderClassRegistration>(),
+                provider.GetRequiredService<ILogger<PlaceholderThumbnailProviderRegistration>>()));
+
             services.AddSingleton<ISystemInfoProvider, SystemInfoProvider>();
             services.AddSingleton<ILocalVolumeInfoProvider, VolumeInfoProvider>();
             services.AddSingleton<IOpenByFileIdSupportVerifier, OpenByFileIdSupportVerifier>();
@@ -36,6 +53,18 @@ public static class ServiceConfigurator
             services.AddSingleton<IReadOnlyFileAttributeRemover, ReadOnlyFileAttributeRemover>();
             services.AddSingleton<IPlaceholderToRegularItemConverter, PlaceholderToRegularItemConverter>();
             services.AddSingleton<INonSyncablePathProvider, NonSyncablePathProvider>();
+
+            services.AddSingleton<IErrorReportPiiSanitizer>(provider =>
+            {
+                var appConfig = provider.GetRequiredService<AppConfig>();
+
+                return new WindowsErrorReportPiiSanitizer(
+                    [appConfig.AppDataPath, appConfig.AppFolderPath],
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    Environment.UserName,
+                    Environment.MachineName);
+            });
 
             services.AddSingleton<ISyncFolderStructureProtector>(provider =>
                     new SafeSyncFolderStructureProtectorDecorator(
@@ -50,6 +79,7 @@ public static class ServiceConfigurator
             services.AddSingleton<CloudFilterSyncRootRegistry>();
             services.AddSingleton<IOnDemandSyncRootRegistry>(provider => provider.GetRequiredService<CloudFilterSyncRootRegistry>());
             services.AddSingleton<ISessionStateAware>(provider => provider.GetRequiredService<CloudFilterSyncRootRegistry>());
+            services.AddSingleton<IFeatureFlagsAware>(provider => provider.GetRequiredService<CloudFilterSyncRootRegistry>());
 
             services.AddSingleton<WinRtFileMetadataExtractor>();
             services.AddSingleton<QuickTimeFileMetadataExtractor>();

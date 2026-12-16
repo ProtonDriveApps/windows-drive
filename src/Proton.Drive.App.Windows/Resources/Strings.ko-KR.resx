@@ -387,6 +387,9 @@
   <data name="FileSystemErrorCode_Value_IdentityMismatch">
     <value>파일 혹은 폴더가 갈라졌습니다</value>
   </data>
+  <data name="FileSystemErrorCode_Value_IncompatibleHardLinks">
+    <value>The file has more than one hard link and cannot be synced. Move it out of the Proton Drive folder or remove the extra links.</value>
+  </data>
   <data name="FileSystemErrorCode_Value_IntegrityFailure">
     <value>데이터 인증 실패</value>
   </data>
@@ -1518,8 +1521,11 @@
   <data name="SessionStatus_Value_Failed">
     <value>로그인 실패. 인터넷 연결 상태를 점검하세요.</value>
   </data>
-  <data name="SessionStatus_Value_NotStarted">
-    <value>로그아웃됨</value>
+  <data name="SessionStatus_Value_None">
+    <value>Signed out</value>
+  </data>
+  <data name="SessionStatus_Value_SignedOut">
+    <value>Signed out</value>
   </data>
   <data name="SessionStatus_Value_SigningIn">
     <value>로그인 중...</value>

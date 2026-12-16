@@ -41,6 +41,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
     private readonly ITreeChangeRepository<TId> _detectedUpdateRepository;
     private readonly IIdentitySource<TId> _idSource;
     private readonly IFileSystemClient<TAltId> _fileSystemClient;
+    private readonly ITransactedScheduler _syncScheduler;
     private readonly IErrorReporting _errorReporting;
 
     private readonly ExternalFileRevisionProviderProxy _externalFileRevisionProvider;
@@ -55,7 +56,6 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
     private readonly FileSyncStateHandler<TId, TAltId>? _fileSyncStateHandler;
     private readonly IFileRevisionProvider<TId> _fileRevisionProvider;
     private readonly HydrationDemandHandler<TId, TAltId> _fileHydrationDemandHandler;
-    private readonly PseudoUpdateTrigger<TId, TAltId> _manualUpdateTrigger;
 
     private readonly ConcurrentExecutionStatistics _stateBasedUpdateDetectionExecutionStatistics = new();
     private readonly FileSystemAccessRateLimiter<TId> _accessRateLimiter;
@@ -100,7 +100,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         var syncRoots = new Dictionary<TId, RootInfo<TAltId>>();
 
         var executionScheduler = new SerialScheduler();
-        SyncScheduler = new IntermittentTransactedScheduler(
+        _syncScheduler = new IntermittentTransactedScheduler(
             loggerFactory.CreateLogger<GenericAdapter<TId, TAltId>>(),
             new SerialScheduler(),
             transactionProvider,
@@ -132,7 +132,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
             detectedUpdateIdentitySource,
             detectedUpdateRepository,
             transactionProvider,
-            SyncScheduler);
+            _syncScheduler);
 
         DetectedUpdates = _detectedUpdates;
 
@@ -196,7 +196,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
             new OperationExecutionPipeline<TId, TAltId>(
                 loggerFactory.CreateLogger<OperationExecutionPipeline<TId, TAltId>>(),
                 executionScheduler,
-                SyncScheduler,
+                _syncScheduler,
                 copiedNodes,
                 updateDetectionSequencer,
                 _accessRateLimiter,
@@ -218,16 +218,8 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
             fileSystemClient,
             syncRoots);
 
-        _manualUpdateTrigger = new PseudoUpdateTrigger<TId, TAltId>(
-            SyncScheduler,
-            FileSystemTree,
-            syncRoots,
-            contentVersionSequence,
-            nodeUpdateDetection,
-            loggerFactory.CreateLogger<PseudoUpdateTrigger<TId, TAltId>>());
-
         var rootEnumeration = new RootEnumeration<TId, TAltId>(
-            SyncScheduler,
+            _syncScheduler,
             FileSystemTree,
             fileSystemEnumeration,
             new RootEnumerationSuccessStep<TId, TAltId>(
@@ -248,7 +240,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
         var dirtyNodeUpdateDetection = new DirtyNodeUpdateDetection<TId, TAltId>(
             new NodeEnumeration<TId, TAltId>(
-                SyncScheduler,
+                _syncScheduler,
                 fileSystemEnumeration,
                 new NodeEnumerationSuccessStep<TId, TAltId>(
                     loggerFactory.CreateLogger<NodeEnumerationSuccessStep<TId, TAltId>>(),
@@ -265,7 +257,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
                     FileSystemTree),
                 loggerFactory.CreateLogger<NodeEnumeration<TId, TAltId>>()),
             new ChildrenEnumeration<TId, TAltId>(
-                SyncScheduler,
+                _syncScheduler,
                 fileSystemEnumeration,
                 new ChildrenEnumerationPreparationStep<TId, TAltId>(
                     nodeUpdateDetection),
@@ -291,7 +283,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         var deletionDetection = new DeletionDetection<TId, TAltId>(
             loggerFactory.CreateLogger<DeletionDetection<TId, TAltId>>(),
             replica,
-            SyncScheduler,
+            _syncScheduler,
             FileSystemTree,
             DirtyTree,
             syncRoots,
@@ -302,7 +294,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
             loggerFactory.CreateLogger<StateBasedUpdateDetection<TId, TAltId>>(),
             replica,
             executionScheduler,
-            SyncScheduler,
+            _syncScheduler,
             FileSystemTree,
             DirtyTree,
             syncRoots,
@@ -320,7 +312,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
             loggerFactory,
             replica,
             executionScheduler,
-            SyncScheduler,
+            _syncScheduler,
             FileSystemTree,
             _dirtyNodes,
             eventLogClient,
@@ -365,7 +357,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
             _syncedStateHandler = new SyncedStateHandler<TId, TAltId>(
                 loggerFactory.CreateLogger<SyncedStateHandler<TId, TAltId>>(),
-                SyncScheduler,
+                _syncScheduler,
                 FileSystemTree,
                 _syncedUpdates);
 
@@ -378,7 +370,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
                 appConfig,
                 scheduler,
                 executionScheduler,
-                SyncScheduler,
+                _syncScheduler,
                 FileSystemTree,
                 StateMaintenanceTree,
                 syncRoots,
@@ -391,7 +383,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
         var copySourceRevisionProvider = new CopySourceRevisionProvider<TId, TAltId>(
             loggerFactory.CreateLogger<CopySourceRevisionProvider<TId, TAltId>>(),
-            SyncScheduler,
+            _syncScheduler,
             copiedNodes,
             _externalFileRevisionProvider,
             _mappedNodeIdProvider);
@@ -399,7 +391,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         _fileRevisionProvider =
             new FallbackFileRevisionProviderDecorator<TId, TAltId>(
                 new FileRevisionProvider<TId, TAltId>(
-                    SyncScheduler,
+                    _syncScheduler,
                     FileSystemTree,
                     fileSystemClient,
                     syncRoots,
@@ -412,7 +404,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
         var fileSizeCorrector = new FileSizeCorrectionPipeline<TId, TAltId>(
             loggerFactory.CreateLogger<FileSizeCorrectionPipeline<TId, TAltId>>(),
-            SyncScheduler,
+            _syncScheduler,
             updateDetectionSequencer,
             new OnDemandHydration.FileSizeCorrection.PreconditionsValidationStep<TId, TAltId>(
                 loggerFactory.CreateLogger<OnDemandHydration.FileSizeCorrection.PreconditionsValidationStep<TId, TAltId>>(),
@@ -423,7 +415,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         _fileHydrationDemandHandler = new HydrationDemandHandler<TId, TAltId>(
             loggerFactory.CreateLogger<HydrationDemandHandler<TId, TAltId>>(),
             executionScheduler,
-            SyncScheduler,
+            _syncScheduler,
             FileSystemTree,
             _externalFileRevisionProvider,
             _mappedNodeIdProvider,
@@ -443,8 +435,6 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
     public ITreeChangeProvider<TId> DetectedUpdates { get; }
     public IExecutionStatistics ExecutionStatistics => _updateDetection.ExecutionStatistics;
-
-    public ITransactedScheduler SyncScheduler { get; }
 
     internal AdapterTree<TId, TAltId> FileSystemTree { get; }
     internal DirtyTree<TId> DirtyTree { get; }
@@ -528,11 +518,6 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         return _updateDetection.ExecuteAsync(cancellationToken);
     }
 
-    public Task TriggerPseudoFileEditAsync(TId id, long requestedVersion, CancellationToken cancellationToken)
-    {
-        return _manualUpdateTrigger.TriggerPseudoFileEditAsync(id, requestedVersion, cancellationToken);
-    }
-
     public void Reset()
     {
         _accessRateLimiter.Reset();
@@ -545,12 +530,12 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
 
     public Task<LooseCompoundAltIdentity<TAltId>?> GetNodeAltIdByIdOrDefaultAsync(TId id, CancellationToken cancellationToken)
     {
-        return SyncScheduler.Schedule(() => _adapterTreeRepository.NodeById(id)?.AltId, cancellationToken);
+        return _syncScheduler.Schedule(() => _adapterTreeRepository.NodeById(id)?.AltId, cancellationToken);
     }
 
     public Task<TId?> GetNodeIdByAltIdOrDefaultAsync(LooseCompoundAltIdentity<TAltId> altId, CancellationToken cancellationToken)
     {
-        return SyncScheduler.Schedule(() => _adapterTreeRepository.NodeByAltId(altId)?.Id, cancellationToken);
+        return _syncScheduler.Schedule(() => _adapterTreeRepository.NodeByAltId(altId)?.Id, cancellationToken);
     }
 
     private async Task SaveStateAsync()
@@ -558,7 +543,7 @@ public sealed class GenericAdapter<TId, TAltId> : ISyncAdapter<TId>, IManagedAda
         try
         {
             // Persist latest state changes
-            await SyncScheduler.ScheduleAndCommit(() => { }).ConfigureAwait(false);
+            await _syncScheduler.ScheduleAndCommit(() => { }).ConfigureAwait(false);
         }
         catch
         {
